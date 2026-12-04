@@ -1978,23 +1978,60 @@
         return `${pad2(s.getUTCHours())}:${pad2(s.getUTCMinutes())}–${pad2(e.getUTCHours())}:${pad2(e.getUTCMinutes())}`;
       }
 
-      function computeNextDayWindow(baseMs, scenario) {
+      function parseWindowSpecFromPrompt(promptText, fallbackScenario) {
+        const fallback = {
+          startHour: fallbackScenario.startHour,
+          startMin: fallbackScenario.startMin,
+          endHour: fallbackScenario.endHour,
+          endMin: fallbackScenario.endMin
+        };
+        if (!promptText) return fallback;
+        const m = promptText.match(
+          /(上午|下午|晚上)?\s*(\d{1,2})(?:[:：](\d{2})|点(?:(\d{1,2})分?)?)\s*(?:到|至|-|—|–|~)\s*(上午|下午|晚上)?\s*(\d{1,2})(?:[:：](\d{2})|点(?:(\d{1,2})分?)?)/
+        );
+        if (!m) return fallback;
+        let sh = Number(m[2]);
+        const sm = Number(m[3] || m[4] || 0);
+        let eh = Number(m[6]);
+        const em = Number(m[7] || m[8] || 0);
+        const startPeriod = m[1] || '';
+        const endPeriod = m[5] || startPeriod;
+        if ((startPeriod === '下午' || startPeriod === '晚上') && sh < 12) sh += 12;
+        if ((endPeriod === '下午' || endPeriod === '晚上') && eh < 12) eh += 12;
+        if (sh > 23 || eh > 23 || sm > 59 || em > 59) return fallback;
+        if (eh * 60 + em <= sh * 60 + sm) return fallback;
+        return { startHour: sh, startMin: sm, endHour: eh, endMin: em };
+      }
+
+      function computeNextDayWindow(baseMs, spec) {
         const d = new Date(baseMs);
         const startMs = Date.UTC(
           d.getUTCFullYear(),
           d.getUTCMonth(),
           d.getUTCDate() + 1,
-          scenario.startHour,
-          scenario.startMin
+          spec.startHour,
+          spec.startMin
         );
         const endMs = Date.UTC(
           d.getUTCFullYear(),
           d.getUTCMonth(),
           d.getUTCDate() + 1,
-          scenario.endHour,
-          scenario.endMin
+          spec.endHour,
+          spec.endMin
         );
         return { startMs, endMs };
+      }
+
+      function ensureFeasibleWindow(startMs, endMs, earliestReadyMs) {
+        let s = startMs;
+        let e = endMs;
+        let adjusted = false;
+        while (s < earliestReadyMs) {
+          s += 24 * HOUR_MS;
+          e += 24 * HOUR_MS;
+          adjusted = true;
+        }
+        return { startMs: s, endMs: e, adjusted };
       }
 
       function formatWindowWithRelative(startMs, endMs, nowMs) {
@@ -2118,6 +2155,11 @@
         if (existing) {
           if (existing.status === 'clarifying') {
             existing.prompt = promptText;
+            const parsedSpec = parseWindowSpecFromPrompt(promptText, scenario);
+            const rawWin = computeNextDayWindow(existing.createdAtMs, parsedSpec);
+            const checked = ensureFeasibleWindow(rawWin.startMs, rawWin.endMs, state.simNowMs + 3 * HOUR_MS);
+            existing.serviceStartMs = checked.startMs;
+            existing.serviceEndMs = checked.endMs;
           } else {
             state.activeView = 'progress';
           }
@@ -2125,7 +2167,9 @@
           return;
         }
 
-        const win = computeNextDayWindow(state.simNowMs, scenario);
+        const parsedSpec = parseWindowSpecFromPrompt(promptText, scenario);
+        const rawWin = computeNextDayWindow(state.simNowMs, parsedSpec);
+        const win = ensureFeasibleWindow(rawWin.startMs, rawWin.endMs, state.simNowMs + 3 * HOUR_MS);
         state.tasksByRobotId[robot.id] = {
           id: `TASK-${robot.code.replace(/\s+/g, '')}`,
           robotId: robot.id,
@@ -2174,12 +2218,13 @@
         task.prompt = finalPrompt;
         state.draftPrompts[robotId] = finalPrompt;
 
-        // Ensure service window is always in the future relative to confirmation time
-        if (task.serviceStartMs <= state.simNowMs) {
-          const win = computeNextDayWindow(state.simNowMs, getScenario(task.scenarioId));
-          task.serviceStartMs = win.startMs;
-          task.serviceEndMs = win.endMs;
-        }
+        // Re-parse any time range edited in prompt and enforce >= 3h preparation feasibility
+        const scenario = getScenario(task.scenarioId);
+        const parsedSpec = parseWindowSpecFromPrompt(finalPrompt, scenario);
+        const baseWin = computeNextDayWindow(task.createdAtMs, parsedSpec);
+        const feasible = ensureFeasibleWindow(baseWin.startMs, baseWin.endMs, state.simNowMs + 3 * HOUR_MS);
+        task.serviceStartMs = feasible.startMs;
+        task.serviceEndMs = feasible.endMs;
 
         task.confirmedAtMs = state.simNowMs;
         task.readyAtMs = state.simNowMs + 3 * HOUR_MS;
@@ -2196,8 +2241,16 @@
 
       function reopenTaskForReedit(robotId) {
         const task = getTask(robotId);
-        if (!task || task.status !== 'ready') return;
+        if (!task) return;
+        const canReopen = task.status === 'ready' || (task.status === 'preparing' && task.missedWindow);
+        if (!canReopen) return;
         clearFlashTimer(robotId);
+        const scenario = getScenario(task.scenarioId);
+        const parsedSpec = parseWindowSpecFromPrompt(task.prompt, scenario);
+        const rawWin = computeNextDayWindow(state.simNowMs, parsedSpec);
+        const feasible = ensureFeasibleWindow(rawWin.startMs, rawWin.endMs, state.simNowMs + 3 * HOUR_MS);
+        task.serviceStartMs = feasible.startMs;
+        task.serviceEndMs = feasible.endMs;
         task.status = 'clarifying';
         task.confirmedAtMs = null;
         task.readyAtMs = null;
@@ -2566,9 +2619,19 @@
         const railEl = document.getElementById('assignRail');
         const canvasEl = document.getElementById('assignCanvas');
 
-        const previewWin = task
-          ? { startMs: task.serviceStartMs, endMs: task.serviceEndMs }
-          : computeNextDayWindow(state.simNowMs, scenario);
+        const draftForPreview = task && task.status !== 'clarifying'
+          ? task.prompt
+          : (state.draftPrompts[robot.id] || (task ? task.prompt : robot.defaultPrompt));
+        const previewSpec = parseWindowSpecFromPrompt(draftForPreview, scenario);
+        const rawPreviewWin = task
+          ? (task.status === 'clarifying'
+              ? computeNextDayWindow(task.createdAtMs, previewSpec)
+              : { startMs: task.serviceStartMs, endMs: task.serviceEndMs })
+          : computeNextDayWindow(state.simNowMs, previewSpec);
+        const previewFeasibility = (!task || task.status === 'clarifying')
+          ? ensureFeasibleWindow(rawPreviewWin.startMs, rawPreviewWin.endMs, state.simNowMs + 3 * HOUR_MS)
+          : { startMs: rawPreviewWin.startMs, endMs: rawPreviewWin.endMs, adjusted: false };
+        const previewWin = { startMs: previewFeasibility.startMs, endMs: previewFeasibility.endMs };
 
         railEl.innerHTML = `
           <div>
@@ -2668,7 +2731,7 @@
             </div>
           </div>
 
-          ${task && task.status === 'clarifying' ? renderClarifyCard(task) : ''}
+          ${task && task.status === 'clarifying' ? renderClarifyCard(task, previewFeasibility) : ''}
 
           ${task && task.status !== 'clarifying' ? renderAssignStatusBanner(robot, task) : ''}
         `;
@@ -2709,8 +2772,9 @@
         `;
       }
 
-      function renderClarifyCard(task) {
+      function renderClarifyCard(task, feasibility) {
         const scenario = getScenario(task.scenarioId);
+        const effWin = feasibility || ensureFeasibleWindow(task.serviceStartMs, task.serviceEndMs, state.simNowMs + 3 * HOUR_MS);
         return `
           <div class="clarify-card" id="clarifyCard">
             <div class="clarify-header">
@@ -2720,6 +2784,12 @@
               </div>
               <span class="status-chip"><span class="status-dot status-dot--active"></span>待确认</span>
             </div>
+
+            ${effWin.adjusted ? `
+              <div class="inline-notice inline-notice--gate">
+                <span>当前距原定服务窗口不足 3 小时准备时间，为确保刷入完成，确认后将按顺延后的可执行时段 <strong>${escapeHtml(formatWindowWithRelative(effWin.startMs, effWin.endMs, state.simNowMs))}</strong> 执行。</span>
+              </div>
+            ` : ''}
 
             <div class="clarify-grid">
               ${scenario.questions.map((q) => `
@@ -2934,7 +3004,9 @@
                       : task.status === 'completed'
                         ? `${escapeHtml(scenario.doneVerb)}（完成于 ${escapeHtml(formatClock(task.completedAtMs || task.serviceEndMs))}），${escapeHtml(task.boxId)} 已结束控制，机器人返回待命位。`
                         : task.missedWindow
-                          ? `原定服务窗口（${escapeHtml(startLabel)}）已结束，本时段未能执行；如需继续服务可点击右侧「修改并重新准备」重新排期。`
+                          ? (task.status === 'clarifying'
+                              ? `原定服务窗口（${escapeHtml(startLabel)}）已结束，本时段未能执行；请点击上方「去确认 4 项细节」按顺延后的新时段重新确认。`
+                              : `原定服务窗口（${escapeHtml(startLabel)}）已结束，本时段未能执行；如需继续服务可点击右侧「${task.status === 'preparing' ? '重新排期并准备' : '修改并重新准备'}」。`)
                           : `仅当背部小盒子已收到技能包，且时钟进入 ${escapeHtml(startLabel)} 服务窗口时才会启动执行。`}
                   </p>
                 </div>
@@ -2949,11 +3021,16 @@
             <div class="params-card">
               <div class="params-card__head">
                 <h3>已绑定执行要求（实时核对）</h3>
-                ${editable ? `
-                  <button type="button" class="text-link" id="btnToggleEditParams">${isEditing ? '收起修改' : '修改细节'}</button>
-                ` : task.status === 'ready' ? `
-                  <button type="button" class="text-link" data-reedit-ready="${task.robotId}">修改并重新准备</button>
-                ` : ''}
+                <div style="display: flex; gap: 12px; align-items: center;">
+                  ${editable ? `
+                    <button type="button" class="text-link" id="btnToggleEditParams">${isEditing ? '收起修改' : '修改细节'}</button>
+                  ` : ''}
+                  ${task.status === 'preparing' && task.missedWindow ? `
+                    <button type="button" class="text-link" data-reedit-ready="${task.robotId}">重新排期并准备</button>
+                  ` : task.status === 'ready' ? `
+                    <button type="button" class="text-link" data-reedit-ready="${task.robotId}">修改并重新准备</button>
+                  ` : ''}
+                </div>
               </div>
 
               <div class="param-line"><span>原任务指令</span><strong>${escapeHtml(task.prompt)}</strong></div>
@@ -3087,10 +3164,10 @@
           } else if (task.status === 'preparing') {
             activeNode = 2;
             n1State = '可自由离开';
-            n1Desc = '用户已确认细节并授权自动下发，可切换查看其他机器人。';
+            n1Desc = '用户已确认细节并授权自动下发，刷入前仍可在进度页微调细节。';
             n2State = '自动训练中';
             n2Desc = `正在为 ${task.robotName} 生成「${scenario.title}」专属技能流（预计约 3 小时）。`;
-            link12 = '参数已锁定同步';
+            link12 = '训练中（细节仍可微调）';
             link23 = '训练完成后自动下发';
           } else if (task.status === 'flashing') {
             activeNode = 3;
@@ -3100,7 +3177,7 @@
             n2Desc = '专属技能包已生成，正在无线推送至目标小盒子。';
             n3State = `刷入 ${task.flashProgress}%`;
             n3Desc = `正在写入 ${task.boxId} 闪存并做安全校验。`;
-            link12 = '已完成';
+            link12 = '参数已锁定';
             link23 = `无线刷入 ${task.boxId}（${task.flashProgress}%）`;
           } else if (task.status === 'ready') {
             activeNode = 3;
@@ -3115,7 +3192,7 @@
               ? `${task.boxId} 已存妥技能包，但原定窗口已过，未擅自补执行。`
               : `${task.boxId} 已存妥技能包，等待 ${startLabel} 自动触发控制。`;
             n4State = task.missedWindow ? '未执行' : `等待 ${startLabel.split(' ')[1]}`;
-            link12 = '已完成';
+            link12 = '参数已锁定';
             link23 = `已写入 ${task.boxId}`;
             link34 = task.missedWindow ? '原定窗口已结束' : `等待 ${startLabel} 触发`;
           } else if (task.status === 'executing') {
@@ -3318,6 +3395,17 @@
             const task = getTask(robotId);
             if (task && task.status === 'clarifying') {
               task.prompt = e.target.value;
+              const scenario = getScenario(task.scenarioId);
+              const parsedSpec = parseWindowSpecFromPrompt(e.target.value, scenario);
+              const rawWin = computeNextDayWindow(task.createdAtMs, parsedSpec);
+              const feasible = ensureFeasibleWindow(rawWin.startMs, rawWin.endMs, state.simNowMs + 3 * HOUR_MS);
+              task.serviceStartMs = feasible.startMs;
+              task.serviceEndMs = feasible.endMs;
+              const bindingEl = document.querySelector('.composer-binding');
+              if (bindingEl) {
+                const robot = getRobot(robotId);
+                bindingEl.innerHTML = `<span>目标设备：<strong>${escapeHtml(robot.shortName)}（${escapeHtml(robot.boxId)}）</strong></span><span>服务时段：<strong>${escapeHtml(formatWindowWithRelative(task.serviceStartMs, task.serviceEndMs, state.simNowMs))}</strong></span>`;
+              }
             }
           }
         });

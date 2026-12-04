@@ -3,8 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-const htmlPath = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'index.html');
-const html = fs.readFileSync(htmlPath, 'utf8');
+const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const match = html.match(/<script>([\s\S]*?)<\/script>/);
 assert.ok(match, 'index.html must contain an inline <script> block');
 
@@ -306,4 +305,55 @@ function loadApp() {
   assert.ok(doneBanner.includes('查看执行结果'));
 }
 
-console.log('ALL 12 STATE GUARD TESTS PASSED');
+// 13. Custom time range in prompt (e.g. "明天 8:00 到 8:30") drives bound window and execution
+{
+  const { api } = loadApp();
+  api.selectRobot('unit-01');
+  api.state.draftPrompts['unit-01'] = '明天 8:00 到 8:30，给客人端咖啡';
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-01');
+  const task = api.getTask('unit-01');
+  assert.equal(api.formatClock(task.serviceStartMs), '12月5日 08:00');
+  assert.equal(api.formatClock(task.serviceEndMs), '12月5日 08:30');
+
+  api.advanceBy3Hours(true);
+  api.jumpToServiceWindow();
+  assert.equal(api.formatClock(api.state.simNowMs), '12月5日 08:00');
+  assert.equal(api.getTask('unit-01').status, 'executing', 'custom 08:00-08:30 window must execute at 08:00');
+}
+
+// 14. Confirming when < 3h remains before original window auto-shifts to next feasible day
+{
+  const { api } = loadApp();
+  api.selectRobot('unit-01');
+  api.startTaskForCurrentRobot(); // created 12/04 14:00, original window 12/05 09:00-10:00
+  // Push clock to 12/05 08:00 (only 1h before 09:00, insufficient for 3h training)
+  api.state.simNowMs = Date.UTC(2026, 11, 5, 8, 0);
+  api.confirmDetailsAndPrepare('unit-01');
+  const task = api.getTask('unit-01');
+  assert.ok(task.serviceStartMs >= task.readyAtMs, 'confirmed window must always allow >= 3h preparation');
+  assert.equal(api.formatClock(task.serviceStartMs), '12月6日 09:00');
+}
+
+// 15. Preparing task that missed its window can reopen for rescheduling
+{
+  const { api } = loadApp();
+  api.selectRobot('unit-01');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-01'); // preparing for 12/05 09:00
+
+  api.selectRobot('unit-03');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-03');
+  // Jump straight to 12/05 14:00 without flashing unit-01 -> unit-01 missedWindow=true while preparing
+  api.jumpToServiceWindow();
+  assert.equal(api.getTask('unit-01').status, 'preparing');
+  assert.equal(api.getTask('unit-01').missedWindow, true);
+
+  api.reopenTaskForReedit('unit-01');
+  assert.equal(api.getTask('unit-01').status, 'clarifying', 'missed preparing task must be reopenable');
+  assert.equal(api.getTask('unit-01').missedWindow, false);
+  assert.equal(api.formatClock(api.getTask('unit-01').serviceStartMs), '12月6日 09:00');
+}
+
+console.log('ALL 15 STATE GUARD TESTS PASSED');
