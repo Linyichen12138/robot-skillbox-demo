@@ -75,7 +75,7 @@
       outline-offset: 2px;
     }
 
-    /* ================= Demo Director Bar (External Prototype Controls) ================= */
+    /* ================= Demo Director Bar ================= */
     .demo-bar {
       position: sticky;
       top: 0;
@@ -98,7 +98,6 @@
     }
 
     .demo-bar__left,
-    .demo-bar__center,
     .demo-bar__right {
       display: flex;
       align-items: center;
@@ -459,6 +458,7 @@
       font-family: var(--font-display);
       font-size: 15px;
       line-height: 1;
+      flex-shrink: 0;
     }
 
     .status-chip {
@@ -473,6 +473,7 @@
       border-radius: 999px;
       background: var(--color-white);
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .status-dot {
@@ -620,6 +621,7 @@
       align-items: flex-start;
       justify-content: space-between;
       gap: 16px;
+      flex-wrap: wrap;
     }
 
     .spec-hero__unit {
@@ -696,7 +698,7 @@
 
     .spec-row__value {
       font-family: var(--font-display);
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 400;
       color: var(--color-ink-60);
       text-align: right;
@@ -782,6 +784,7 @@
     .rail-spec span:first-child {
       color: var(--color-ink-60);
       font-size: 12px;
+      white-space: nowrap;
     }
 
     .rail-spec strong {
@@ -804,6 +807,7 @@
       gap: 16px;
       padding-bottom: 20px;
       border-bottom: 1px solid var(--color-ink-20);
+      flex-wrap: wrap;
     }
 
     .task-canvas__head .display-title {
@@ -837,6 +841,7 @@
       font-size: 12px;
       color: var(--color-figure-black);
       transition: all var(--transition);
+      text-align: left;
     }
 
     .preset-chip:hover {
@@ -886,7 +891,7 @@
       font-weight: 500;
     }
 
-    /* Clarification Card (4 Compact Questions) */
+    /* Clarification Card */
     .clarify-card {
       background: var(--color-white);
       border: 1px solid var(--color-figure-black);
@@ -910,6 +915,7 @@
       gap: 16px;
       padding-bottom: 14px;
       border-bottom: 1px solid var(--color-ink-12);
+      flex-wrap: wrap;
     }
 
     .clarify-header h3 {
@@ -1032,7 +1038,7 @@
       font-size: 36px;
     }
 
-    /* Dark Mode Execution Hero (Figure Homepage Cinema Subtitle Mode) */
+    /* Dark Mode Execution Hero */
     .exec-hero {
       position: relative;
       min-height: 360px;
@@ -1185,7 +1191,7 @@
 
     .summary-cell__val {
       font-family: var(--font-display);
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 400;
       color: var(--color-figure-black);
       line-height: 1.25;
@@ -1209,15 +1215,20 @@
       display: flex;
       flex-direction: column;
       border-top: 1px solid var(--color-ink-20);
+      min-width: 0;
     }
 
     .tl-row {
       display: grid;
-      grid-template-columns: 44px 1fr auto;
+      grid-template-columns: 44px minmax(0, 1fr) auto;
       gap: 14px;
       padding: 20px 0;
       border-bottom: 1px solid var(--color-ink-20);
       align-items: start;
+    }
+
+    .tl-body {
+      min-width: 0;
     }
 
     .tl-num {
@@ -1283,6 +1294,7 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+      min-width: 0;
     }
 
     .params-card__head {
@@ -1292,6 +1304,7 @@
       gap: 10px;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--color-ink-12);
+      flex-wrap: wrap;
     }
 
     .params-card__head h3 {
@@ -1333,6 +1346,7 @@
       color: var(--color-figure-black);
       text-decoration: underline;
       text-underline-offset: 4px;
+      white-space: nowrap;
     }
 
     /* ================= Collapsible Architecture X-Ray Panel ================= */
@@ -1541,6 +1555,28 @@
       gap: 4px;
     }
 
+    body[data-device="phone"] .tl-row {
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 10px 12px;
+    }
+
+    body[data-device="phone"] .tl-row > .status-chip {
+      grid-column: 2;
+      justify-self: start;
+    }
+
+    body[data-device="phone"] .action-btn {
+      white-space: normal;
+      text-align: left;
+      padding: 10px 16px;
+      line-height: 1.35;
+      max-width: 100%;
+    }
+
+    body[data-device="phone"] .exec-hero {
+      padding: 20px;
+    }
+
     @media (max-width: 980px) {
       .stage {
         padding: 12px;
@@ -1594,6 +1630,20 @@
         border-left: none;
         border-top: 1px solid var(--color-ink-12);
       }
+      .tl-row {
+        grid-template-columns: 32px minmax(0, 1fr);
+      }
+      .tl-row > .status-chip {
+        grid-column: 2;
+        justify-self: start;
+      }
+      .action-btn {
+        white-space: normal;
+        text-align: left;
+        padding: 10px 16px;
+        line-height: 1.35;
+        max-width: 100%;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1611,8 +1661,8 @@
     <div class="demo-bar__left">
       <span class="demo-badge"><span class="demo-badge__dot"></span>模拟演示 · 离线原型</span>
       <span class="demo-clock">演示时钟<strong id="demoClockLabel">12月4日 14:00</strong></span>
-      <button type="button" class="demo-btn" id="btnAdvance3h">推进 3 小时（至 17:00）</button>
-      <button type="button" class="demo-btn" id="btnNextMorning">跳至次日 09:00</button>
+      <button type="button" class="demo-btn" id="btnAdvance3h">推进 3 小时</button>
+      <button type="button" class="demo-btn" id="btnNextMorning">跳至次日服务窗口</button>
       <button type="button" class="demo-btn demo-btn--ghost" id="btnReset">重置演示</button>
     </div>
     <div class="demo-bar__right">
@@ -1723,6 +1773,113 @@
     (function () {
       'use strict';
 
+      const HOUR_MS = 3600 * 1000;
+      const INITIAL_SIM_MS = Date.UTC(2026, 11, 4, 14, 0); // 2026-12-04 14:00
+
+      // ================= Scenario Definitions (Single Source per Robot) =================
+      const SCENARIOS = {
+        coffee: {
+          id: 'coffee',
+          title: '定时端咖啡任务',
+          activeVerb: '正在为客人端咖啡',
+          doneVerb: '已完成端咖啡服务',
+          trainingSummary: '云端已完成运动轨迹、防洒姿态与端杯策略的专属技能打包。',
+          startHour: 9,
+          startMin: 0,
+          endHour: 10,
+          endMin: 0,
+          questions: [
+            { key: 'q1', num: '01', label: '咖啡杯型', options: ['陶瓷杯（配托盘）', '外带纸杯（带杯套）', '双层玻璃杯'] },
+            { key: 'q2', num: '02', label: '是否需要拉花', options: ['需要标准拉花', '不需要，直接出品'] },
+            { key: 'q3', num: '03', label: '动作稳妥度', options: ['防洒优先 · 慢走稳端', '均衡速度与平稳'] },
+            { key: 'q4', num: '04', label: '咖啡温度要求', options: ['热饮 65℃ 现做即端', '温饮 50℃ 适口', '冰美式去冰'] }
+          ],
+          summaryPrimary: (p) => p.q1.split('（')[0],
+          summarySecondary: (p) => `${p.q2} · ${p.q4.split(' ')[0]}`,
+          execSteps: (p) => [
+            '01 识别门口来访客人',
+            `02 接取 ${p.q1.split('（')[0]}`,
+            `03 ${p.q3.split(' · ')[0]}行进中`,
+            '04 送达会客区完成'
+          ]
+        },
+        pantry: {
+          id: 'pantry',
+          title: '定时茶水间整理任务',
+          activeVerb: '正在整理茶水间并补水',
+          doneVerb: '已完成茶水间整理服务',
+          trainingSummary: '云端已完成杯具归位、台面巡检与饮水机补水的专属技能打包。',
+          startHour: 10,
+          startMin: 30,
+          endHour: 11,
+          endMin: 0,
+          questions: [
+            { key: 'q1', num: '01', label: '整理范围', options: ['咖啡吧台 + 回收架', '全区台面与杯具'] },
+            { key: 'q2', num: '02', label: '补水规格', options: ['常温桶装水 + 纸杯', '瓶装矿泉水整箱补齐'] },
+            { key: 'q3', num: '03', label: '作业节奏', options: ['静音轻放 · 不打扰办公', '标准效率优先'] },
+            { key: 'q4', num: '04', label: '缺料提醒', options: ['余量低于 20% 提醒', '整理完毕后统一汇总'] }
+          ],
+          summaryPrimary: (p) => p.q1.split(' + ')[0],
+          summarySecondary: (p) => `${p.q2.split(' + ')[0]} · ${p.q3.split(' · ')[0]}`,
+          execSteps: (p) => [
+            `01 巡检${p.q1.split(' + ')[0]}`,
+            '02 分类回收与归位杯具',
+            `03 补充${p.q2.split(' + ')[0]}`,
+            '04 清洁复核并归位'
+          ]
+        },
+        meeting: {
+          id: 'meeting',
+          title: '定时会议室递送任务',
+          activeVerb: '正在为会议室递送饮品与资料',
+          doneVerb: '已完成会议室递送服务',
+          trainingSummary: '云端已完成敲门示意、避让参会人及桌面摆放的专属技能打包。',
+          startHour: 14,
+          startMin: 0,
+          endHour: 15,
+          endMin: 0,
+          questions: [
+            { key: 'q1', num: '01', label: '饮品规格', options: ['常温矿泉水（小瓶）', '温热茶水 + 矿泉水'] },
+            { key: 'q2', num: '02', label: '会议资料份数', options: ['6 份（按座位摆放）', '10 份（放主桌一侧）'] },
+            { key: 'q3', num: '03', label: '入场方式', options: ['轻敲门待应答后进入', '会议开始前 5 分钟提前布好'] },
+            { key: 'q4', num: '04', label: '递送要求', options: ['轻拿轻放 · 避让发言区', '统一放置会议桌中央'] }
+          ],
+          summaryPrimary: (p) => p.q1.split('（')[0],
+          summarySecondary: (p) => `${p.q2.split('（')[0]} · ${p.q3.slice(0, 6)}`,
+          execSteps: (p) => [
+            `01 备齐${p.q1.split('（')[0]}与资料`,
+            `02 ${p.q3}`,
+            `03 按${p.q2.split('（')[0]}摆放`,
+            '04 退出会议室并待命'
+          ]
+        },
+        showroom: {
+          id: 'showroom',
+          title: '定时展厅迎宾导览任务',
+          activeVerb: '正在展厅入口迎宾并引导参观',
+          doneVerb: '已完成展厅迎宾导览服务',
+          trainingSummary: '云端已完成访客识别、展区路线规划与讲解节奏的专属技能打包。',
+          startHour: 9,
+          startMin: 30,
+          endHour: 11,
+          endMin: 30,
+          questions: [
+            { key: 'q1', num: '01', label: '迎宾语言', options: ['简体中文为主', '中英双语自动切换'] },
+            { key: 'q2', num: '02', label: '导览路线', options: ['标准 3 站核心展区', '深度 5 站全展厅'] },
+            { key: 'q3', num: '03', label: '单次停留节奏', options: ['约 10 分钟精讲', '约 20 分钟互动演示'] },
+            { key: 'q4', num: '04', label: '重点展示内容', options: ['外挂小盒子与端咖啡案例', '全系机器人硬件与云端能力'] }
+          ],
+          summaryPrimary: (p) => p.q2,
+          summarySecondary: (p) => `${p.q1} · ${p.q3}`,
+          execSteps: (p) => [
+            `01 展厅入口${p.q1}迎宾`,
+            `02 沿${p.q2}引导行进`,
+            `03 重点讲解${p.q4.slice(0, 8)}`,
+            '04 送回会客区并待命'
+          ]
+        }
+      };
+
       // ================= Static Device Catalog =================
       const ROBOTS = [
         {
@@ -1733,6 +1890,7 @@
           boxId: 'BOX-A01',
           boxBattery: '94%',
           model: '双臂移动服务型 · 既有本体',
+          scenarioId: 'coffee',
           defaultPrompt: '明天上午 9:00 到 10:00，给我的客人端一杯咖啡',
           note: '推荐演示对象：公司门口真实端咖啡场景原型'
         },
@@ -1744,6 +1902,7 @@
           boxId: 'BOX-A02',
           boxBattery: '88%',
           model: '双臂操作型 · 既有本体',
+          scenarioId: 'pantry',
           defaultPrompt: '明天上午 10:30 到 11:00，整理茶水间杯具并补充饮用水',
           note: '可用于验证准备期间切换设备，原 1 号任务不受影响'
         },
@@ -1755,6 +1914,7 @@
           boxId: 'BOX-A03',
           boxBattery: '91%',
           model: '迎宾递送型 · 既有本体',
+          scenarioId: 'meeting',
           defaultPrompt: '明天下午 14:00 到 15:00，为会议室访客递送矿泉水与资料',
           note: '已贴附外挂小盒子，待命状态'
         },
@@ -1766,49 +1926,17 @@
           boxId: 'BOX-A04',
           boxBattery: '82%',
           model: '巡检导览型 · 既有本体',
+          scenarioId: 'showroom',
           defaultPrompt: '明天上午 9:30 到 11:30，在展厅入口迎接来宾并引导参观',
           note: '已贴附外挂小盒子，待命状态'
         }
-      ];
-
-      const QUESTIONS = [
-        {
-          key: 'cup',
-          num: '01',
-          label: '咖啡杯型',
-          options: ['陶瓷杯（配托盘）', '外带纸杯（带杯套）', '双层玻璃杯']
-        },
-        {
-          key: 'latteArt',
-          num: '02',
-          label: '是否需要拉花',
-          options: ['需要标准拉花', '不需要，直接出品']
-        },
-        {
-          key: 'precision',
-          num: '03',
-          label: '动作稳妥度',
-          options: ['防洒优先 · 慢走稳端', '均衡速度与平稳']
-        },
-        {
-          key: 'temperature',
-          num: '04',
-          label: '咖啡温度要求',
-          options: ['热饮 65℃ 现做即端', '温饮 50℃ 适口', '冰美式去冰']
-        }
-      ];
-
-      const CLOCK_PHASES = [
-        { phase: 0, date: '12月4日', time: '14:00', full: '12月4日 14:00', isNextDay: false },
-        { phase: 1, date: '12月4日', time: '17:00', full: '12月4日 17:00', isNextDay: false },
-        { phase: 2, date: '12月5日', time: '09:00', full: '12月5日 09:00', isNextDay: true }
       ];
 
       // ================= Single Source of Truth =================
       const state = {
         activeView: 'fleet',       // 'fleet' | 'assign' | 'progress'
         selectedRobotId: 'unit-01',
-        clockPhase: 0,             // 0: 12/04 14:00, 1: 12/04 17:00, 2: 12/05 09:00
+        simNowMs: INITIAL_SIM_MS,  // Monotonic simulated UTC clock
         deviceMode: 'pad',         // 'pad' | 'phone'
         xrayOpen: false,
         barHidden: false,
@@ -1818,13 +1946,73 @@
           'unit-03': '',
           'unit-04': ''
         },
-        tasksByRobotId: {},        // robotId -> Task | undefined
+        tasksByRobotId: {},        // robotId -> Task
         editingParamsRobotId: null,
         customFootage: null,       // { url, type: 'image' | 'video', name }
-        flashTimerId: null
+        flashTimersByRobotId: {}   // robotId -> intervalId (independent per robot)
       };
 
-      // ================= Helpers =================
+      // ================= Clock & Formatting Helpers =================
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function dayIndex(ms) {
+        return Math.floor(ms / (24 * HOUR_MS));
+      }
+
+      function formatMonthDay(ms) {
+        const d = new Date(ms);
+        return `${d.getUTCMonth() + 1}月${d.getUTCDate()}日`;
+      }
+
+      function formatClock(ms) {
+        const d = new Date(ms);
+        return `${d.getUTCMonth() + 1}月${d.getUTCDate()}日 ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+      }
+
+      function formatTimeRange(startMs, endMs) {
+        const s = new Date(startMs);
+        const e = new Date(endMs);
+        return `${pad2(s.getUTCHours())}:${pad2(s.getUTCMinutes())}–${pad2(e.getUTCHours())}:${pad2(e.getUTCMinutes())}`;
+      }
+
+      function computeNextDayWindow(baseMs, scenario) {
+        const d = new Date(baseMs);
+        const startMs = Date.UTC(
+          d.getUTCFullYear(),
+          d.getUTCMonth(),
+          d.getUTCDate() + 1,
+          scenario.startHour,
+          scenario.startMin
+        );
+        const endMs = Date.UTC(
+          d.getUTCFullYear(),
+          d.getUTCMonth(),
+          d.getUTCDate() + 1,
+          scenario.endHour,
+          scenario.endMin
+        );
+        return { startMs, endMs };
+      }
+
+      function formatWindowWithRelative(startMs, endMs, nowMs) {
+        const diffDays = dayIndex(startMs) - dayIndex(nowMs);
+        const dateText = formatMonthDay(startMs);
+        const rangeText = formatTimeRange(startMs, endMs);
+        if (diffDays === 1) return `明天（${dateText}）${rangeText}`;
+        if (diffDays === 0) return `今日（${dateText}）${rangeText}`;
+        return `${dateText} ${rangeText}`;
+      }
+
+      function formatWindowCompact(startMs, endMs, nowMs) {
+        const diffDays = dayIndex(startMs) - dayIndex(nowMs);
+        const dateText = formatMonthDay(startMs);
+        const rangeText = formatTimeRange(startMs, endMs);
+        if (diffDays === 1) return `明天 · ${dateText} ${rangeText}`;
+        return `${dateText} ${rangeText}`;
+      }
+
       function getRobot(id) {
         return ROBOTS.find((r) => r.id === id) || ROBOTS[0];
       }
@@ -1833,32 +2021,32 @@
         return getRobot(state.selectedRobotId);
       }
 
-      function getClock() {
-        return CLOCK_PHASES[state.clockPhase];
-      }
-
-      function getServiceWindowLabel() {
-        const prefix = getClock().isNextDay ? '今日（12月5日）' : '明天（12月5日）';
-        return `${prefix} 09:00–10:00`;
-      }
-
-      function getServiceDateShort() {
-        return getClock().isNextDay ? '12月5日 09:00–10:00' : '明天 · 12月5日 09:00–10:00';
+      function getScenario(scenarioId) {
+        return SCENARIOS[scenarioId] || SCENARIOS.coffee;
       }
 
       function getTask(robotId) {
         return state.tasksByRobotId[robotId] || null;
       }
 
-      function getTaskTitle(task) {
-        if (!task) return '定时任务';
-        return task.prompt.includes('咖啡') ? '定时端咖啡任务' : '定时服务任务';
+      function getDefaultParams(scenario) {
+        const out = {};
+        scenario.questions.forEach((q) => {
+          out[q.key] = q.options[0];
+        });
+        return out;
+      }
+
+      function canEditTaskParams(task) {
+        return Boolean(task && (task.status === 'clarifying' || task.status === 'preparing'));
       }
 
       function getStatusMeta(task) {
         if (!task) {
           return { text: '盒子在线 · 待命', dot: 'online', short: '待命' };
         }
+        const scenario = getScenario(task.scenarioId);
+        const startLabel = formatClock(task.serviceStartMs);
         switch (task.status) {
           case 'clarifying':
             return { text: '待补充任务细节', dot: 'warn', short: '待补充细节' };
@@ -1867,9 +2055,9 @@
           case 'flashing':
             return { text: `正在刷入 ${task.boxId}（${task.flashProgress}%）`, dot: 'active', short: '刷入盒子中' };
           case 'ready':
-            return { text: '盒子已就绪 · 等待 12月5日 09:00', dot: 'online', short: '已刷入待命' };
+            return { text: `盒子已就绪 · 等待 ${startLabel}`, dot: 'online', short: '已刷入待命' };
           case 'executing':
-            return { text: task.prompt.includes('咖啡') ? '正在为客人端咖啡' : '正在按计划执行', dot: 'online', short: '执行中' };
+            return { text: scenario.activeVerb, dot: 'online', short: '执行中' };
           case 'completed':
             return { text: '本时段服务已完成', dot: 'dark', short: '已完成' };
           default:
@@ -1884,6 +2072,20 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
+      }
+
+      function clearFlashTimer(robotId) {
+        const timerId = state.flashTimersByRobotId[robotId];
+        if (timerId) {
+          clearInterval(timerId);
+          delete state.flashTimersByRobotId[robotId];
+        }
+      }
+
+      function clearAllFlashTimers() {
+        Object.keys(state.flashTimersByRobotId).forEach((robotId) => {
+          clearFlashTimer(robotId);
+        });
       }
 
       // ================= State Transitions =================
@@ -1903,22 +2105,24 @@
 
       function startTaskForCurrentRobot() {
         const robot = getCurrentRobot();
+        const scenario = getScenario(robot.scenarioId);
         const existing = getTask(robot.id);
         const inputEl = document.getElementById('promptInput');
         const rawText = (inputEl ? inputEl.value : state.draftPrompts[robot.id] || '').trim();
         const promptText = rawText || robot.defaultPrompt;
         state.draftPrompts[robot.id] = promptText;
 
-        // Prevent duplicate task creation: bind or update single task per robot
         if (existing) {
-          existing.prompt = promptText;
-          if (existing.status !== 'clarifying') {
+          if (existing.status === 'clarifying') {
+            existing.prompt = promptText;
+          } else {
             state.activeView = 'progress';
           }
           render();
           return;
         }
 
+        const win = computeNextDayWindow(state.simNowMs, scenario);
         state.tasksByRobotId[robot.id] = {
           id: `TASK-${robot.code.replace(/\s+/g, '')}`,
           robotId: robot.id,
@@ -1926,19 +2130,17 @@
           robotName: robot.shortName,
           location: robot.location,
           boxId: robot.boxId,
+          scenarioId: scenario.id,
           prompt: promptText,
-          createdAt: getClock().full,
-          serviceDate: '12月5日',
-          serviceWindow: '09:00–10:00',
+          createdAtMs: state.simNowMs,
+          confirmedAtMs: null,
+          readyAtMs: null,
+          serviceStartMs: win.startMs,
+          serviceEndMs: win.endMs,
           status: 'clarifying', // clarifying -> preparing -> flashing -> ready -> executing -> completed
-          params: {
-            cup: QUESTIONS[0].options[0],
-            latteArt: QUESTIONS[1].options[0],
-            precision: QUESTIONS[2].options[0],
-            temperature: QUESTIONS[3].options[0]
-          },
+          params: getDefaultParams(scenario),
           flashProgress: 0,
-          flashedAt: null,
+          flashedAtMs: null,
           gateNotice: null
         };
         render();
@@ -1946,90 +2148,182 @@
 
       function updateTaskParam(robotId, key, value) {
         const task = getTask(robotId);
-        if (!task) return;
+        // Unified guard: reject any write outside editable phases
+        if (!canEditTaskParams(task)) return;
+        const scenario = getScenario(task.scenarioId);
+        const q = scenario.questions.find((item) => item.key === key);
+        if (!q || !q.options.includes(value)) return;
         task.params[key] = value;
         render();
       }
 
       function confirmDetailsAndPrepare(robotId) {
         const task = getTask(robotId);
-        if (!task) return;
+        if (!task || task.status !== 'clarifying') return;
+
+        // Lock latest draft text edited in textarea before locking task
+        const inputEl = document.getElementById('promptInput');
+        const draft = (inputEl ? inputEl.value : state.draftPrompts[robotId] || task.prompt || '').trim();
+        const robot = getRobot(robotId);
+        const finalPrompt = draft || robot.defaultPrompt;
+        task.prompt = finalPrompt;
+        state.draftPrompts[robotId] = finalPrompt;
+
+        // Ensure service window is always in the future relative to confirmation time
+        if (task.serviceStartMs <= state.simNowMs) {
+          const win = computeNextDayWindow(state.simNowMs, getScenario(task.scenarioId));
+          task.serviceStartMs = win.startMs;
+          task.serviceEndMs = win.endMs;
+        }
+
+        task.confirmedAtMs = state.simNowMs;
+        task.readyAtMs = state.simNowMs + 3 * HOUR_MS;
         task.status = 'preparing';
+        task.flashProgress = 0;
+        task.flashedAtMs = null;
         task.gateNotice = null;
         state.editingParamsRobotId = null;
-
-        // If clock was already pushed past 17:00 before confirming, keep gate honest:
-        // do not silently mark executed; inform user to run flash or advance 3h.
-        if (state.clockPhase >= 1) {
-          task.gateNotice = '细节已确认，云端现已启动训练。请点击上方「推进 3 小时」完成技能自动刷入背部小盒子。';
-        }
         state.activeView = 'progress';
         render();
       }
 
-      function runFlashSequence(task, onDone) {
-        if (state.flashTimerId) {
-          clearInterval(state.flashTimerId);
-          state.flashTimerId = null;
+      function reopenTaskForReedit(robotId) {
+        const task = getTask(robotId);
+        if (!task || task.status !== 'ready') return;
+        clearFlashTimer(robotId);
+        task.status = 'clarifying';
+        task.confirmedAtMs = null;
+        task.readyAtMs = null;
+        task.flashProgress = 0;
+        task.flashedAtMs = null;
+        task.gateNotice = '已重新开放修改：调整要求后需重新确认并完成 3 小时云端训练与刷入，才会生效。';
+        state.editingParamsRobotId = null;
+        state.draftPrompts[robotId] = task.prompt;
+        state.activeView = 'assign';
+        render();
+      }
+
+      function finishFlash(task) {
+        clearFlashTimer(task.robotId);
+        task.flashProgress = 100;
+        task.flashedAtMs = state.simNowMs;
+        task.gateNotice = null;
+        if (state.simNowMs >= task.serviceStartMs && state.simNowMs < task.serviceEndMs) {
+          task.status = 'executing';
+        } else if (state.simNowMs >= task.serviceEndMs) {
+          task.status = 'ready';
+        } else {
+          task.status = 'ready';
         }
+        if (state.editingParamsRobotId === task.robotId) {
+          state.editingParamsRobotId = null;
+        }
+      }
+
+      function runFlashSequence(task, immediate) {
+        clearFlashTimer(task.robotId);
         task.status = 'flashing';
         task.flashProgress = 12;
         task.gateNotice = null;
+        if (state.editingParamsRobotId === task.robotId) {
+          state.editingParamsRobotId = null;
+        }
         render();
 
-        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const prefersReduced =
+          immediate ||
+          (typeof window !== 'undefined' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
         if (prefersReduced) {
-          task.flashProgress = 100;
-          task.status = 'ready';
-          task.flashedAt = getClock().full;
-          if (onDone) onDone();
+          finishFlash(task);
           render();
           return;
         }
 
-        state.flashTimerId = setInterval(() => {
+        state.flashTimersByRobotId[task.robotId] = setInterval(() => {
           task.flashProgress = Math.min(100, task.flashProgress + 22);
           if (task.flashProgress >= 100) {
-            clearInterval(state.flashTimerId);
-            state.flashTimerId = null;
-            task.status = 'ready';
-            task.flashedAt = getClock().full;
-            if (onDone) onDone();
+            finishFlash(task);
           }
           render();
         }, 260);
       }
 
-      function advanceClockTo3Hours() {
-        state.clockPhase = 1;
+      function evaluateTasksAtClock(nowMs, options) {
+        const opts = options || {};
         Object.values(state.tasksByRobotId).forEach((task) => {
           if (!task) return;
           if (task.status === 'clarifying') {
-            task.gateNotice = '演示时钟已推进至 12月4日 17:00，但因任务细节尚未确认，云端未启动训练，也不会向背部小盒子下发技能。';
+            if (nowMs >= task.serviceStartMs) {
+              task.gateNotice = `已到服务窗口（${formatClock(task.serviceStartMs)}），但任务细节尚未确认、云端未生成技能，${task.robotName}不会执行。`;
+            } else {
+              task.gateNotice = `演示时钟已推进至 ${formatClock(nowMs)}，但因任务细节尚未确认，云端未启动训练，也不会向 ${task.boxId} 下发技能。`;
+            }
           } else if (task.status === 'preparing') {
-            runFlashSequence(task);
-          } else if (task.status === 'executing' || task.status === 'completed') {
-            // Rewinding clock back from next day 09:00 to 17:00 restores ready state
-            task.status = 'ready';
-            task.gateNotice = null;
+            if (opts.allowAutoFlash && task.readyAtMs !== null && nowMs >= task.readyAtMs) {
+              runFlashSequence(task, opts.immediateFlash);
+            } else if (nowMs >= task.serviceStartMs) {
+              task.gateNotice = `已到服务窗口（${formatClock(task.serviceStartMs)}），但技能尚未完成刷入 ${task.boxId}，为保证安全机器人不会执行。请先点击「推进 3 小时」完成自动下发。`;
+            }
+          } else if (task.status === 'flashing') {
+            if (nowMs >= task.serviceStartMs) {
+              task.gateNotice = `技能正在刷入 ${task.boxId}，待写入校验完成后方可接管执行。`;
+            }
+          } else if (task.status === 'ready') {
+            if (nowMs >= task.serviceStartMs && nowMs < task.serviceEndMs) {
+              task.status = 'executing';
+              task.gateNotice = null;
+              if (state.editingParamsRobotId === task.robotId) {
+                state.editingParamsRobotId = null;
+              }
+            } else if (nowMs < task.serviceStartMs) {
+              task.gateNotice = null;
+            }
+          } else if (task.status === 'executing') {
+            if (nowMs >= task.serviceEndMs) {
+              task.status = 'completed';
+              task.gateNotice = null;
+            }
           }
+        });
+      }
+
+      // Strictly forward +3 hours
+      function advanceBy3Hours(immediateFlash) {
+        state.simNowMs += 3 * HOUR_MS;
+        evaluateTasksAtClock(state.simNowMs, {
+          allowAutoFlash: true,
+          immediateFlash: Boolean(immediateFlash)
         });
         render();
       }
 
-      function advanceClockToNextMorning() {
-        state.clockPhase = 2;
-        Object.values(state.tasksByRobotId).forEach((task) => {
-          if (!task) return;
-          if (task.status === 'ready') {
-            task.status = 'executing';
-            task.gateNotice = null;
-          } else if (task.status === 'clarifying') {
-            task.gateNotice = '已到服务窗口（12月5日 09:00），但任务细节尚未确认、云端未生成技能，机器人不会执行。';
-          } else if (task.status === 'preparing' || task.status === 'flashing') {
-            task.gateNotice = `已到服务窗口（12月5日 09:00），但技能尚未完成刷入 ${task.boxId}，为保证安全机器人不会执行。请先点击「推进 3 小时」完成下发。`;
-          }
-        });
+      // Compute forward target service window timestamp
+      function getNextServiceJumpTargetMs() {
+        const currentTask = getTask(state.selectedRobotId);
+        if (currentTask && currentTask.serviceStartMs > state.simNowMs) {
+          return currentTask.serviceStartMs;
+        }
+        const futureTasks = Object.values(state.tasksByRobotId)
+          .filter((t) => t && t.serviceStartMs > state.simNowMs)
+          .sort((a, b) => a.serviceStartMs - b.serviceStartMs);
+        if (futureTasks.length > 0) {
+          return futureTasks[0].serviceStartMs;
+        }
+        const scenario = getScenario(getCurrentRobot().scenarioId);
+        const win = computeNextDayWindow(state.simNowMs, scenario);
+        return win.startMs;
+      }
+
+      // Strictly forward jump to service start window (never backwards, never bypasses un-flashed gate)
+      function jumpToServiceWindow() {
+        const targetMs = getNextServiceJumpTargetMs();
+        if (targetMs > state.simNowMs) {
+          state.simNowMs = targetMs;
+        }
+        evaluateTasksAtClock(state.simNowMs, { allowAutoFlash: false });
         const currentTask = getTask(state.selectedRobotId);
         if (currentTask && currentTask.status === 'executing') {
           state.activeView = 'progress';
@@ -2041,20 +2335,18 @@
         const task = getTask(robotId);
         if (!task || task.status !== 'executing') return;
         task.status = 'completed';
+        task.gateNotice = null;
         render();
       }
 
       function resetDemo() {
-        if (state.flashTimerId) {
-          clearInterval(state.flashTimerId);
-          state.flashTimerId = null;
-        }
-        if (state.customFootage && state.customFootage.url) {
+        clearAllFlashTimers();
+        if (state.customFootage && state.customFootage.url && typeof URL !== 'undefined') {
           URL.revokeObjectURL(state.customFootage.url);
         }
         state.activeView = 'fleet';
         state.selectedRobotId = 'unit-01';
-        state.clockPhase = 0;
+        state.simNowMs = INITIAL_SIM_MS;
         state.tasksByRobotId = {};
         state.editingParamsRobotId = null;
         state.customFootage = null;
@@ -2073,28 +2365,19 @@
 
         return `
           <svg width="144" height="144" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escapeHtml(robot.shortName)}背部贴附小盒子示意图">
-            <!-- Subtle engineering grid lines -->
             <line x1="80" y1="12" x2="80" y2="148" stroke="rgba(12,12,12,0.08)" stroke-dasharray="3 3"/>
             <line x1="16" y1="80" x2="144" y2="80" stroke="rgba(12,12,12,0.08)" stroke-dasharray="3 3"/>
-
-            <!-- Humanoid Robot Back Silhouette -->
             <circle cx="80" cy="34" r="14" stroke="#0c0c0c" stroke-width="1.3" fill="#ffffff"/>
             <path d="M52 58 C52 51 58 48 66 48 H94 C102 48 108 51 108 58 L113 108 C113 114 109 118 103 118 H57 C51 118 47 114 47 108 L52 58 Z" stroke="#0c0c0c" stroke-width="1.3" fill="#ffffff"/>
             <path d="M47 64 L34 98" stroke="#0c0c0c" stroke-width="1.3" stroke-linecap="round"/>
             <path d="M113 64 L126 98" stroke="#0c0c0c" stroke-width="1.3" stroke-linecap="round"/>
             <path d="M66 118 L63 144" stroke="#0c0c0c" stroke-width="1.3" stroke-linecap="round"/>
             <path d="M94 118 L97 144" stroke="#0c0c0c" stroke-width="1.3" stroke-linecap="round"/>
-
-            <!-- Wireless signal arcs when flashing / ready -->
             <circle cx="80" cy="77" r="26" stroke="${ledColor}" stroke-width="1" stroke-dasharray="4 4" opacity="${pulseOpacity}"/>
             <circle cx="80" cy="77" r="35" stroke="${ledColor}" stroke-width="0.8" stroke-dasharray="2 4" opacity="${pulseOpacity}"/>
-
-            <!-- Attached Dorsal SkillBox -->
             <rect x="65" y="64" width="30" height="26" rx="6" fill="#0c0c0c"/>
             <rect x="68" y="67" width="24" height="20" rx="4" stroke="rgba(246,246,239,0.28)" stroke-width="0.9"/>
             <circle cx="80" cy="77" r="3.4" fill="${ledColor}"/>
-
-            <!-- Callout Leader Line -->
             <path d="M95 72 L116 54 H146" stroke="#0c0c0c" stroke-width="1"/>
             <text x="145" y="49" text-anchor="end" font-family="Space Grotesk, sans-serif" font-size="9" fill="#0c0c0c">${escapeHtml(robot.boxId)}</text>
           </svg>
@@ -2103,9 +2386,15 @@
 
       // ================= Renderers =================
       function renderChrome() {
-        const clock = getClock();
-        document.getElementById('demoClockLabel').textContent = clock.full;
-        document.getElementById('appClockMeta').textContent = clock.full;
+        const nowLabel = formatClock(state.simNowMs);
+        document.getElementById('demoClockLabel').textContent = nowLabel;
+        document.getElementById('appClockMeta').textContent = nowLabel;
+
+        const next3hLabel = formatClock(state.simNowMs + 3 * HOUR_MS).split(' ')[1];
+        document.getElementById('btnAdvance3h').textContent = `推进 3 小时（至 ${next3hLabel}）`;
+
+        const targetWindowMs = getNextServiceJumpTargetMs();
+        document.getElementById('btnNextMorning').textContent = `跳至 ${formatClock(targetWindowMs)}`;
 
         document.body.dataset.device = state.deviceMode;
         document.body.dataset.xray = state.xrayOpen ? 'open' : 'closed';
@@ -2117,13 +2406,9 @@
         btnXray.textContent = state.xrayOpen ? '全链路透视：开' : '全链路透视：关';
         btnXray.classList.toggle('is-active', state.xrayOpen);
 
-        document.getElementById('btnAdvance3h').classList.toggle('is-active', state.clockPhase === 1);
-        document.getElementById('btnNextMorning').classList.toggle('is-active', state.clockPhase === 2);
-
         document.getElementById('demoBar').classList.toggle('is-hidden', state.barHidden);
         document.getElementById('btnShowBar').classList.toggle('is-visible', state.barHidden);
 
-        // Nav states
         document.querySelectorAll('.nav-link').forEach((btn) => {
           btn.classList.toggle('is-active', btn.dataset.nav === state.activeView);
         });
@@ -2164,7 +2449,6 @@
           `;
         }).join('');
 
-        // Right Spec Pane
         const robot = getCurrentRobot();
         const task = getTask(robot.id);
         const meta = getStatusMeta(task);
@@ -2209,7 +2493,7 @@
               </div>
               <div class="spec-row">
                 <span class="spec-row__label">约定服务窗口</span>
-                <span class="spec-row__value">${task ? escapeHtml(getServiceDateShort()) : '—'}</span>
+                <span class="spec-row__value">${task ? escapeHtml(formatWindowCompact(task.serviceStartMs, task.serviceEndMs, state.simNowMs)) : '—'}</span>
               </div>
             </div>
           </div>
@@ -2229,10 +2513,15 @@
 
       function renderAssignView() {
         const robot = getCurrentRobot();
+        const scenario = getScenario(robot.scenarioId);
         const task = getTask(robot.id);
         const meta = getStatusMeta(task);
         const railEl = document.getElementById('assignRail');
         const canvasEl = document.getElementById('assignCanvas');
+
+        const previewWin = task
+          ? { startMs: task.serviceStartMs, endMs: task.serviceEndMs }
+          : computeNextDayWindow(state.simNowMs, scenario);
 
         railEl.innerHTML = `
           <div>
@@ -2273,8 +2562,10 @@
           </div>
         `;
 
-        const currentInputVal = task ? task.prompt : (state.draftPrompts[robot.id] || '');
-        const isLocked = task && task.status !== 'clarifying';
+        const isLocked = Boolean(task && task.status !== 'clarifying');
+        const currentInputVal = isLocked
+          ? task.prompt
+          : (state.draftPrompts[robot.id] || (task ? task.prompt : ''));
 
         canvasEl.innerHTML = `
           <div class="task-canvas__head">
@@ -2307,23 +2598,21 @@
             <textarea
               id="promptInput"
               class="prompt-input"
-              placeholder="例如：明天上午 9:00 到 10:00，给我的客人端一杯咖啡"
+              placeholder="例如：${escapeHtml(robot.defaultPrompt)}"
               ${isLocked ? 'readonly' : ''}
             >${escapeHtml(currentInputVal)}</textarea>
 
             <div class="composer-meta">
               <div class="composer-binding">
                 <span>目标设备：<strong>${escapeHtml(robot.shortName)}（${escapeHtml(robot.boxId)}）</strong></span>
-                <span>服务时段：<strong>${escapeHtml(getServiceWindowLabel())}</strong></span>
+                <span>服务时段：<strong>${escapeHtml(formatWindowWithRelative(previewWin.startMs, previewWin.endMs, state.simNowMs))}</strong></span>
               </div>
               ${!task ? `
                 <button type="button" class="action-btn action-btn--solid" id="btnStartTask">
                   开始准备 <span class="action-arrow">↗</span>
                 </button>
               ` : task.status === 'clarifying' ? `
-                <button type="button" class="action-btn" id="btnStartTask">
-                  更新指令描述 <span class="action-arrow">↗</span>
-                </button>
+                <span style="font-size: 12px; color: var(--color-ink-60);">修改上方文案会随下方确认一并保存</span>
               ` : `
                 <button type="button" class="action-btn" data-go-view="progress">
                   前往任务进度 <span class="action-arrow">↗</span>
@@ -2339,7 +2628,7 @@
               <div>
                 <strong>${escapeHtml(robot.shortName)} 已接单，云端正在按你的要求处理。</strong>
                 <div style="font-size: 12px; color: var(--color-ink-60); margin-top: 4px;">
-                  已确认细节：${escapeHtml(task.params.cup)} · ${escapeHtml(task.params.latteArt)} · ${escapeHtml(task.params.precision)} · ${escapeHtml(task.params.temperature)}
+                  已确认细节：${getScenario(task.scenarioId).questions.map((q) => escapeHtml(task.params[q.key])).join(' · ')}
                 </div>
               </div>
               <button type="button" class="action-btn action-btn--solid" data-go-view="progress">
@@ -2351,18 +2640,19 @@
       }
 
       function renderClarifyCard(task) {
+        const scenario = getScenario(task.scenarioId);
         return `
           <div class="clarify-card" id="clarifyCard">
             <div class="clarify-header">
               <div>
                 <span class="eyebrow">CLOUD SKILL CLARIFICATION · 云端自动反问</span>
-                <h3>已收到指令，正在为 ${escapeHtml(task.robotName)} 生成专属技能流，请确认 4 项现场细节</h3>
+                <h3>已收到指令，正在为 ${escapeHtml(task.robotName)} 生成「${escapeHtml(scenario.title)}」专属技能流，请确认 4 项现场细节</h3>
               </div>
               <span class="status-chip"><span class="status-dot status-dot--active"></span>待确认</span>
             </div>
 
             <div class="clarify-grid">
-              ${QUESTIONS.map((q) => `
+              ${scenario.questions.map((q) => `
                 <div class="q-block">
                   <div class="q-title"><span class="q-num">${q.num}</span>${escapeHtml(q.label)}</div>
                   <div class="q-options">
@@ -2418,8 +2708,10 @@
           return;
         }
 
+        const scenario = getScenario(task.scenarioId);
         const meta = getStatusMeta(task);
-        const isEditing = state.editingParamsRobotId === task.robotId;
+        const editable = canEditTaskParams(task);
+        const isEditing = editable && state.editingParamsRobotId === task.robotId;
 
         const step1State = task.status === 'clarifying' ? 'is-current' : 'is-done';
         const step2State = task.status === 'preparing' ? 'is-current' : (task.status === 'clarifying' ? '' : 'is-done');
@@ -2427,12 +2719,15 @@
         const step4State = task.status === 'executing' ? 'is-current' : (task.status === 'completed' ? 'is-done' : '');
 
         const showDarkExecHero = task.status === 'executing' || task.status === 'completed';
+        const windowFull = formatWindowCompact(task.serviceStartMs, task.serviceEndMs, state.simNowMs);
+        const startLabel = formatClock(task.serviceStartMs);
+        const next3hText = formatClock(state.simNowMs + 3 * HOUR_MS);
 
         container.innerHTML = `
           <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;">
             <div>
               <span class="eyebrow">03 / TASK PROGRESS · ${escapeHtml(task.robotCode)} · ${escapeHtml(task.boxId)}</span>
-              <h1 class="display-title" style="font-size: 32px; margin-top: 4px;">${escapeHtml(task.robotName)} · ${escapeHtml(getTaskTitle(task))}</h1>
+              <h1 class="display-title" style="font-size: 32px; margin-top: 4px;">${escapeHtml(task.robotName)} · ${escapeHtml(scenario.title)}</h1>
             </div>
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
               <div class="rail-unit-switch" style="margin-top: 0;">
@@ -2461,7 +2756,7 @@
 
           ${showDarkExecHero ? renderDarkExecutionHero(task) : ''}
 
-          <!-- Spec Summary Strip (Figure Light Spec Rhythm) -->
+          <!-- Spec Summary Strip -->
           <div class="summary-strip">
             <div class="summary-cell">
               <span class="summary-cell__label">执行设备与小盒子</span>
@@ -2470,18 +2765,18 @@
             </div>
             <div class="summary-cell">
               <span class="summary-cell__label">约定服务窗口</span>
-              <span class="summary-cell__val">${escapeHtml(getServiceDateShort())}</span>
-              <span class="summary-cell__sub">接单于 ${escapeHtml(task.createdAt)}</span>
+              <span class="summary-cell__val">${escapeHtml(windowFull)}</span>
+              <span class="summary-cell__sub">接单于 ${escapeHtml(formatClock(task.createdAtMs))}</span>
             </div>
             <div class="summary-cell">
               <span class="summary-cell__label">预计准备耗时</span>
               <span class="summary-cell__val">03H</span>
-              <span class="summary-cell__sub">${task.flashedAt ? `已于 ${escapeHtml(task.flashedAt)} 自动刷入` : '完成后自动刷入背部盒子'}</span>
+              <span class="summary-cell__sub">${task.flashedAtMs ? `已于 ${escapeHtml(formatClock(task.flashedAtMs))} 自动刷入` : '完成后自动刷入背部盒子'}</span>
             </div>
             <div class="summary-cell">
-              <span class="summary-cell__label">杯型与出品标准</span>
-              <span class="summary-cell__val">${escapeHtml(task.params.cup.split('（')[0])}</span>
-              <span class="summary-cell__sub">${escapeHtml(task.params.latteArt)} · ${escapeHtml(task.params.temperature.split(' ')[0])}</span>
+              <span class="summary-cell__label">核心执行规格</span>
+              <span class="summary-cell__val">${escapeHtml(scenario.summaryPrimary(task.params))}</span>
+              <span class="summary-cell__sub">${escapeHtml(scenario.summarySecondary(task.params))}</span>
             </div>
           </div>
 
@@ -2490,9 +2785,9 @@
             <div class="timeline-list">
               <div class="tl-row ${step1State}">
                 <span class="tl-num">01</span>
-                <div>
+                <div class="tl-body">
                   <h3 class="tl-title">指令接收与现场细节确认</h3>
-                  <p class="tl-desc">原指令：“${escapeHtml(task.prompt)}”。${task.status === 'clarifying' ? '尚未确认 4 项执行细节，云端暂不启动训练。' : '已确认杯型、拉花、稳妥度与温度，并授权完成后自动下发。'}</p>
+                  <p class="tl-desc">原指令：“${escapeHtml(task.prompt)}”。${task.status === 'clarifying' ? '尚未确认 4 项执行细节，云端暂不启动训练。' : '已确认 4 项执行细节，并授权完成后自动下发。'}</p>
                 </div>
                 <span class="status-chip">
                   <span class="status-dot status-dot--${task.status === 'clarifying' ? 'warn' : 'online'}"></span>
@@ -2502,19 +2797,19 @@
 
               <div class="tl-row ${step2State}">
                 <span class="tl-num">02</span>
-                <div>
+                <div class="tl-body">
                   <h3 class="tl-title">云端自动化技能训练（约 3 小时）</h3>
                   <p class="tl-desc">
                     ${task.status === 'clarifying'
                       ? '等待细节确认后启动。'
                       : task.status === 'preparing'
-                        ? `OK，任务已收到，云端正在为 ${escapeHtml(task.robotName)} 自动训练专属技能包。你现在可以切去查看其他机器人或离开，无需守在屏幕前。`
-                        : '云端已完成运动轨迹、防洒姿态与端杯策略的专属技能打包。'}
+                        ? `OK，任务已收到，云端正在为 ${escapeHtml(task.robotName)} 自动训练「${escapeHtml(scenario.title)}」专属技能包。你现在可以切去查看其他机器人或离开，无需守在屏幕前。`
+                        : escapeHtml(scenario.trainingSummary)}
                   </p>
                   ${task.status === 'preparing' ? `
                     <div style="margin-top: 12px;">
                       <button type="button" class="action-btn" id="btnCardAdvance3h">
-                        演示快进：推进 3 小时至 17:00 <span class="action-arrow">↗</span>
+                        演示快进：推进 3 小时至 ${escapeHtml(next3hText)} <span class="action-arrow">↗</span>
                       </button>
                     </div>
                   ` : ''}
@@ -2527,13 +2822,13 @@
 
               <div class="tl-row ${step3State}">
                 <span class="tl-num">03</span>
-                <div>
+                <div class="tl-body">
                   <h3 class="tl-title">自动刷入背部小盒子（${escapeHtml(task.boxId)}）</h3>
                   <p class="tl-desc">
                     ${task.status === 'flashing'
                       ? `正在无线刷入 ${escapeHtml(task.robotName)} 背部小盒子并校验指令集……`
                       : (task.status === 'ready' || task.status === 'executing' || task.status === 'completed')
-                        ? `技能包已安全写入 ${escapeHtml(task.boxId)}（${escapeHtml(task.flashedAt || '12月4日 17:00')}），小盒子离线也可按定时计划接管控制。`
+                        ? `技能包已安全写入 ${escapeHtml(task.boxId)}（${escapeHtml(formatClock(task.flashedAtMs || state.simNowMs))}），小盒子离线也可按定时计划接管控制。`
                         : `训练完成后将自动刷入 ${escapeHtml(task.boxId)}，无需用户再次确认。`}
                   </p>
                   ${(task.status === 'flashing' || task.status === 'ready' || task.status === 'executing' || task.status === 'completed') ? `
@@ -2548,7 +2843,7 @@
                   ${task.status === 'ready' ? `
                     <div style="margin-top: 14px;">
                       <button type="button" class="action-btn action-btn--solid" id="btnCardNextMorning">
-                        演示快进：跳至 12月5日 09:00 查看执行 <span class="action-arrow">↗</span>
+                        演示快进：跳至 ${escapeHtml(startLabel)} 查看执行 <span class="action-arrow">↗</span>
                       </button>
                     </div>
                   ` : ''}
@@ -2561,14 +2856,14 @@
 
               <div class="tl-row ${step4State}">
                 <span class="tl-num">04</span>
-                <div>
-                  <h3 class="tl-title">次日到点自主执行（12月5日 09:00–10:00）</h3>
+                <div class="tl-body">
+                  <h3 class="tl-title">到点自主执行（${escapeHtml(formatMonthDay(task.serviceStartMs))} ${escapeHtml(formatTimeRange(task.serviceStartMs, task.serviceEndMs))}）</h3>
                   <p class="tl-desc">
                     ${task.status === 'executing'
-                      ? `${escapeHtml(task.robotName)} 正在由 ${escapeHtml(task.boxId)} 控制，按你设定的要求为来访客人端咖啡。`
+                      ? `${escapeHtml(task.robotName)} 正在由 ${escapeHtml(task.boxId)} 控制，${escapeHtml(scenario.activeVerb)}。`
                       : task.status === 'completed'
-                        ? '本时段迎宾端咖啡服务已全部完成，机器人返回门口待命。'
-                        : '仅当背部小盒子已收到技能包，且时钟到达 12月5日 09:00 时才会启动执行。'}
+                        ? `${escapeHtml(scenario.doneVerb)}，${escapeHtml(task.boxId)} 已结束控制，机器人返回待命位。`
+                        : `仅当背部小盒子已收到技能包，且时钟进入 ${escapeHtml(startLabel)} 服务窗口时才会启动执行。`}
                   </p>
                 </div>
                 <span class="status-chip">
@@ -2582,20 +2877,21 @@
             <div class="params-card">
               <div class="params-card__head">
                 <h3>已绑定执行要求（实时核对）</h3>
-                ${(task.status === 'clarifying' || task.status === 'preparing' || task.status === 'ready') ? `
+                ${editable ? `
                   <button type="button" class="text-link" id="btnToggleEditParams">${isEditing ? '收起修改' : '修改细节'}</button>
+                ` : task.status === 'ready' ? `
+                  <button type="button" class="text-link" data-reedit-ready="${task.robotId}">修改并重新准备</button>
                 ` : ''}
               </div>
 
               <div class="param-line"><span>原任务指令</span><strong>${escapeHtml(task.prompt)}</strong></div>
-              <div class="param-line"><span>咖啡杯型</span><strong>${escapeHtml(task.params.cup)}</strong></div>
-              <div class="param-line"><span>是否拉花</span><strong>${escapeHtml(task.params.latteArt)}</strong></div>
-              <div class="param-line"><span>动作稳妥度</span><strong>${escapeHtml(task.params.precision)}</strong></div>
-              <div class="param-line"><span>温度要求</span><strong>${escapeHtml(task.params.temperature)}</strong></div>
+              ${scenario.questions.map((q) => `
+                <div class="param-line"><span>${escapeHtml(q.label)}</span><strong>${escapeHtml(task.params[q.key])}</strong></div>
+              `).join('')}
 
               ${isEditing ? `
                 <div style="border-top: 1px solid var(--color-ink-12); padding-top: 14px; display: flex; flex-direction: column; gap: 12px;">
-                  ${QUESTIONS.map((q) => `
+                  ${scenario.questions.map((q) => `
                     <div class="q-block">
                       <div class="q-title"><span class="q-num">${q.num}</span>${escapeHtml(q.label)}</div>
                       <div class="q-options">
@@ -2615,7 +2911,11 @@
               ` : ''}
 
               <div style="font-size: 12px; color: var(--color-ink-60); padding-top: 6px; border-top: 1px solid var(--color-ink-12);">
-                数据与列表页、任务台实时同源；你现在切去查看 2 号机器人再回来，以上全部设定都会原样保留。
+                ${task.status === 'ready'
+                  ? `技能已刷入 ${escapeHtml(task.boxId)} 并锁定；如需变更要求，需重新确认并下发。`
+                  : (task.status === 'executing' || task.status === 'completed')
+                    ? '本次任务已锁定执行参数，列表页、任务台与执行画面实时同源。'
+                    : '数据与列表页、任务台实时同源；你现在切去查看其他机器人再回来，以上全部设定都会原样保留。'}
               </div>
             </div>
           </div>
@@ -2623,13 +2923,15 @@
       }
 
       function renderDarkExecutionHero(task) {
+        const scenario = getScenario(task.scenarioId);
         const isDone = task.status === 'completed';
+        const steps = scenario.execSteps(task.params);
         let mediaMarkup = `<div class="exec-hero__ambient"></div>`;
         if (state.customFootage) {
           if (state.customFootage.type === 'video') {
             mediaMarkup = `<video class="exec-hero__media" src="${state.customFootage.url}" autoplay loop muted playsinline></video>`;
           } else {
-            mediaMarkup = `<img class="exec-hero__media" src="${state.customFootage.url}" alt="公司门口机器人端咖啡实拍画面" />`;
+            mediaMarkup = `<img class="exec-hero__media" src="${state.customFootage.url}" alt="${escapeHtml(task.robotName)}实拍执行画面" />`;
           }
         }
 
@@ -2641,26 +2943,30 @@
             <div class="exec-hero__top">
               <span class="live-tag">
                 <span class="status-dot status-dot--${isDone ? 'dark' : 'online'}" style="${isDone ? 'background:#ffffff;' : ''}"></span>
-                ${isDone ? 'SERVICE COMPLETED · 12月5日 10:00' : 'LIVE SIMULATION · 12月5日 09:00 · 模拟场景示意'}
+                ${isDone
+                  ? `SERVICE COMPLETED · ${escapeHtml(formatClock(task.serviceEndMs))}`
+                  : `LIVE SIMULATION · ${escapeHtml(formatClock(state.simNowMs))} · 模拟场景示意`}
               </span>
               <span style="font-family: var(--font-display); font-size: 12px; color: rgba(255,255,255,0.68); letter-spacing: 0.04em;">
-                ${escapeHtml(task.robotCode)} ← ${escapeHtml(task.boxId)} 控制中
+                ${isDone
+                  ? `${escapeHtml(task.robotCode)} · ${escapeHtml(task.boxId)} 已结束控制并待命`
+                  : `${escapeHtml(task.robotCode)} ← ${escapeHtml(task.boxId)} 控制中`}
               </span>
             </div>
 
             <div class="exec-steps-strip">
-              <div class="exec-step-item is-done">01 识别门口来访客人</div>
-              <div class="exec-step-item is-done">02 接取 ${escapeHtml(task.params.cup.split('（')[0])}</div>
-              <div class="exec-step-item ${isDone ? 'is-done' : 'is-now'}">03 ${escapeHtml(task.params.precision.split(' · ')[0])}行进中</div>
-              <div class="exec-step-item ${isDone ? 'is-done' : ''}">04 送达会客区完成</div>
+              <div class="exec-step-item is-done">${escapeHtml(steps[0])}</div>
+              <div class="exec-step-item is-done">${escapeHtml(steps[1])}</div>
+              <div class="exec-step-item ${isDone ? 'is-done' : 'is-now'}">${escapeHtml(steps[2])}</div>
+              <div class="exec-step-item ${isDone ? 'is-done' : ''}">${escapeHtml(steps[3])}</div>
             </div>
 
             <div class="exec-hero__bottom">
               <div class="exec-hero__copy">
-                <h2 class="exec-hero__title">${escapeHtml(task.robotCode)} · ${isDone ? '已完成定时服务' : (task.prompt.includes('咖啡') ? '正在为客人端咖啡' : '正在执行定时服务')}</h2>
+                <h2 class="exec-hero__title">${escapeHtml(task.robotCode)} · ${escapeHtml(isDone ? scenario.doneVerb : scenario.activeVerb)}</h2>
                 <p class="exec-hero__sub">
-                  核对要求：${escapeHtml(task.serviceDate)} ${escapeHtml(task.serviceWindow)} · ${escapeHtml(task.params.cup)} · ${escapeHtml(task.params.latteArt)} · ${escapeHtml(task.params.temperature)}。
-                  ${state.customFootage ? `当前底图：${escapeHtml(state.customFootage.name)}` : '当前为模拟视效占位，支持一键导入公司门口机器人实拍图或视频。'}
+                  核对要求：${escapeHtml(formatMonthDay(task.serviceStartMs))} ${escapeHtml(formatTimeRange(task.serviceStartMs, task.serviceEndMs))} · ${scenario.questions.map((q) => escapeHtml(task.params[q.key])).join(' · ')}。
+                  ${state.customFootage ? `当前底图：${escapeHtml(state.customFootage.name)}` : '当前为模拟视效占位，支持一键导入公司实拍照片或视频。'}
                 </p>
               </div>
               <div class="exec-hero__actions">
@@ -2683,7 +2989,7 @@
         const task = getTask(robot.id);
         const flowEl = document.getElementById('xrayFlow');
 
-        let activeNode = 1; // 1: App/Pad, 2: Cloud, 3: Dorsal Box, 4: Physical Robot
+        let activeNode = 1;
         let link12 = '等待用户下达任务';
         let link23 = '技能包待生成';
         let link34 = '待命监控';
@@ -2694,25 +3000,29 @@
         let n4State = '待命', n4Desc = `${robot.location}，无需改动机器人本体。`;
 
         if (task) {
+          const scenario = getScenario(task.scenarioId);
+          const qLabels = scenario.questions.map((q) => q.label).join('、');
+          const startLabel = formatClock(task.serviceStartMs);
+
           if (task.status === 'clarifying') {
             activeNode = 2;
             n1State = '已发指令';
             n1Desc = `已提交：“${task.prompt}”，正在回答云端追问。`;
             n2State = '交互澄清中';
-            n2Desc = '自动识别出杯型、拉花、稳妥度与温度 4 项不确定细节，向用户弹窗确认。';
+            n2Desc = `自动识别出${qLabels} 4 项不确定细节，向用户确认。`;
             link12 = '双向澄清细节中';
           } else if (task.status === 'preparing') {
             activeNode = 2;
             n1State = '可自由离开';
             n1Desc = '用户已确认细节并授权自动下发，可切换查看其他机器人。';
             n2State = '自动训练中';
-            n2Desc = `正在为 ${task.robotName} 生成「端咖啡」专属技能流（预计约 3 小时）。`;
+            n2Desc = `正在为 ${task.robotName} 生成「${scenario.title}」专属技能流（预计约 3 小时）。`;
             link12 = '参数已锁定同步';
             link23 = '训练完成后自动下发';
           } else if (task.status === 'flashing') {
             activeNode = 3;
             n1State = '同步通知';
-            n1Desc = `操作端实时显示刷入进度，无需用户再次下发指令。`;
+            n1Desc = '操作端实时显示刷入进度，无需用户再次下发指令。';
             n2State = '打包完成';
             n2Desc = '专属技能包已生成，正在无线推送至目标小盒子。';
             n3State = `刷入 ${task.flashProgress}%`;
@@ -2724,28 +3034,39 @@
             n1State = '已收就绪回执';
             n1Desc = `已确认 ${task.boxId} 写入完成，当前仅作日程状态展示。`;
             n2State = '已完成下发';
-            n2Desc = `专属技能包已于 ${task.flashedAt || '12月4日 17:00'} 完成推送并归档。`;
+            n2Desc = `专属技能包已于 ${formatClock(task.flashedAtMs || state.simNowMs)} 完成推送并归档。`;
             n3State = '定时守候';
-            n3Desc = `${task.boxId} 已存妥技能包，等待 12月5日 09:00 自动触发控制。`;
-            n4State = '等待 09:00';
+            n3Desc = `${task.boxId} 已存妥技能包，等待 ${startLabel} 自动触发控制。`;
+            n4State = `等待 ${startLabel.split(' ')[1]}`;
             link12 = '已完成';
             link23 = `已写入 ${task.boxId}`;
-            link34 = '等待次日 09:00 触发';
-          } else if (task.status === 'executing' || task.status === 'completed') {
+            link34 = `等待 ${startLabel} 触发`;
+          } else if (task.status === 'executing') {
             activeNode = 4;
             n1State = '实时回看';
-            n1Desc = task.status === 'completed'
-              ? `本次服务已归档，可随时复查执行结果。`
-              : `操作端实时同步执行节点与选定的出品要求。`;
+            n1Desc = '操作端实时同步执行节点与选定的任务要求。';
             n2State = '准备已完成';
             n2Desc = '本轮云端训练与下发已结束，执行阶段由小盒子本地接管。';
-            n3State = task.status === 'completed' ? '任务结束' : '接管控制中';
+            n3State = '接管控制中';
             n3Desc = `${task.boxId} 本地向机器人输出动作指令流。`;
-            n4State = task.status === 'completed' ? '已完成' : '执行中';
-            n4Desc = `${task.robotName} 正按 ${task.params.cup} / ${task.params.latteArt} 要求服务客人。`;
+            n4State = '执行中';
+            n4Desc = `${task.robotName}${scenario.activeVerb}（${scenario.summaryPrimary(task.params)}）。`;
             link12 = '已完成';
             link23 = '已完成';
-            link34 = task.status === 'completed' ? '执行闭环完成' : '盒子实时控制机器人';
+            link34 = '盒子实时控制机器人';
+          } else if (task.status === 'completed') {
+            activeNode = 4;
+            n1State = '已归档';
+            n1Desc = '本次服务已归档，可随时复查执行结果。';
+            n2State = '准备已完成';
+            n2Desc = '本轮云端训练与下发已结束。';
+            n3State = '已结束控制';
+            n3Desc = `${task.boxId} 已结束本次动作控制，恢复本地待命。`;
+            n4State = '已完成';
+            n4Desc = `${task.robotName}${scenario.doneVerb}，已返回待命位。`;
+            link12 = '已完成';
+            link23 = '已完成';
+            link34 = '本次控制已结束';
           }
         }
 
@@ -2772,6 +3093,7 @@
       }
 
       function render() {
+        if (typeof document === 'undefined' || !document.getElementById('demoClockLabel')) return;
         renderChrome();
         renderFleetView();
         renderAssignView();
@@ -2780,138 +3102,186 @@
       }
 
       // ================= Global Event Delegation =================
-      document.addEventListener('click', (e) => {
-        const navBtn = e.target.closest('[data-nav]');
-        if (navBtn) {
-          setView(navBtn.dataset.nav);
-          return;
-        }
+      if (typeof document !== 'undefined') {
+        document.addEventListener('click', (e) => {
+          const navBtn = e.target.closest('[data-nav]');
+          if (navBtn) {
+            setView(navBtn.dataset.nav);
+            return;
+          }
 
-        const goViewBtn = e.target.closest('[data-go-view]');
-        if (goViewBtn) {
-          setView(goViewBtn.dataset.goView);
-          return;
-        }
+          const goViewBtn = e.target.closest('[data-go-view]');
+          if (goViewBtn) {
+            setView(goViewBtn.dataset.goView);
+            return;
+          }
 
-        const robotBtn = e.target.closest('[data-select-robot]');
-        if (robotBtn) {
-          const jumpProgress = robotBtn.dataset.jumpProgress === '1';
-          selectRobot(robotBtn.dataset.selectRobot, jumpProgress ? 'progress' : null);
-          return;
-        }
+          const robotBtn = e.target.closest('[data-select-robot]');
+          if (robotBtn) {
+            const jumpProgress = robotBtn.dataset.jumpProgress === '1';
+            selectRobot(robotBtn.dataset.selectRobot, jumpProgress ? 'progress' : null);
+            return;
+          }
 
-        const paramBtn = e.target.closest('[data-param-key]');
-        if (paramBtn) {
-          updateTaskParam(
-            paramBtn.dataset.paramRobot,
-            paramBtn.dataset.paramKey,
-            paramBtn.dataset.paramVal
-          );
-          return;
-        }
+          const paramBtn = e.target.closest('[data-param-key]');
+          if (paramBtn) {
+            updateTaskParam(
+              paramBtn.dataset.paramRobot,
+              paramBtn.dataset.paramKey,
+              paramBtn.dataset.paramVal
+            );
+            return;
+          }
 
-        const confirmBtn = e.target.closest('[data-confirm-details]');
-        if (confirmBtn) {
-          confirmDetailsAndPrepare(confirmBtn.dataset.confirmDetails);
-          return;
-        }
+          const confirmBtn = e.target.closest('[data-confirm-details]');
+          if (confirmBtn) {
+            confirmDetailsAndPrepare(confirmBtn.dataset.confirmDetails);
+            return;
+          }
 
-        const completeBtn = e.target.closest('[data-complete-exec]');
-        if (completeBtn) {
-          completeExecution(completeBtn.dataset.completeExec);
-          return;
-        }
+          const reeditBtn = e.target.closest('[data-reedit-ready]');
+          if (reeditBtn) {
+            reopenTaskForReedit(reeditBtn.dataset.reeditReady);
+            return;
+          }
 
-        const targetId = e.target.closest('button')?.id;
-        if (!targetId) return;
+          const completeBtn = e.target.closest('[data-complete-exec]');
+          if (completeBtn) {
+            completeExecution(completeBtn.dataset.completeExec);
+            return;
+          }
 
-        switch (targetId) {
-          case 'btnModePad':
-            state.deviceMode = 'pad';
-            render();
-            break;
-          case 'btnModePhone':
-            state.deviceMode = 'phone';
-            render();
-            break;
-          case 'btnToggleXray':
-            state.xrayOpen = !state.xrayOpen;
-            render();
-            break;
-          case 'btnCloseXray':
-            state.xrayOpen = false;
-            render();
-            break;
-          case 'btnHideBar':
-            state.barHidden = true;
-            render();
-            break;
-          case 'btnShowBar':
-            state.barHidden = false;
-            render();
-            break;
-          case 'btnAdvance3h':
-          case 'btnCardAdvance3h':
-          case 'btnInlineAdvance3h':
-            advanceClockTo3Hours();
-            break;
-          case 'btnNextMorning':
-          case 'btnCardNextMorning':
-            advanceClockToNextMorning();
-            break;
-          case 'btnReset':
-            resetDemo();
-            break;
-          case 'btnFillPreset': {
-            const robot = getCurrentRobot();
-            state.draftPrompts[robot.id] = robot.defaultPrompt;
-            const inputEl = document.getElementById('promptInput');
-            if (inputEl) {
-              inputEl.value = robot.defaultPrompt;
-              inputEl.focus();
+          const targetId = e.target.closest('button')?.id;
+          if (!targetId) return;
+
+          switch (targetId) {
+            case 'btnModePad':
+              state.deviceMode = 'pad';
+              render();
+              break;
+            case 'btnModePhone':
+              state.deviceMode = 'phone';
+              render();
+              break;
+            case 'btnToggleXray':
+              state.xrayOpen = !state.xrayOpen;
+              render();
+              break;
+            case 'btnCloseXray':
+              state.xrayOpen = false;
+              render();
+              break;
+            case 'btnHideBar':
+              state.barHidden = true;
+              render();
+              break;
+            case 'btnShowBar':
+              state.barHidden = false;
+              render();
+              break;
+            case 'btnAdvance3h':
+            case 'btnCardAdvance3h':
+            case 'btnInlineAdvance3h':
+              advanceBy3Hours(false);
+              break;
+            case 'btnNextMorning':
+            case 'btnCardNextMorning':
+              jumpToServiceWindow();
+              break;
+            case 'btnReset':
+              resetDemo();
+              break;
+            case 'btnFillPreset': {
+              const robot = getCurrentRobot();
+              state.draftPrompts[robot.id] = robot.defaultPrompt;
+              const task = getTask(robot.id);
+              if (task && task.status === 'clarifying') {
+                task.prompt = robot.defaultPrompt;
+              }
+              const inputEl = document.getElementById('promptInput');
+              if (inputEl) {
+                inputEl.value = robot.defaultPrompt;
+                inputEl.focus();
+              }
+              break;
             }
-            break;
+            case 'btnStartTask':
+              startTaskForCurrentRobot();
+              break;
+            case 'btnToggleEditParams': {
+              const robot = getCurrentRobot();
+              const task = getTask(robot.id);
+              if (!canEditTaskParams(task)) {
+                state.editingParamsRobotId = null;
+              } else {
+                state.editingParamsRobotId =
+                  state.editingParamsRobotId === robot.id ? null : robot.id;
+              }
+              render();
+              break;
+            }
+            case 'btnReplaceFootage':
+              document.getElementById('footageInput').click();
+              break;
           }
-          case 'btnStartTask':
-            startTaskForCurrentRobot();
-            break;
-          case 'btnToggleEditParams': {
-            const robot = getCurrentRobot();
-            state.editingParamsRobotId =
-              state.editingParamsRobotId === robot.id ? null : robot.id;
+        });
+
+        document.addEventListener('input', (e) => {
+          if (e.target && e.target.id === 'promptInput') {
+            const robotId = state.selectedRobotId;
+            state.draftPrompts[robotId] = e.target.value;
+            const task = getTask(robotId);
+            if (task && task.status === 'clarifying') {
+              task.prompt = e.target.value;
+            }
+          }
+        });
+
+        const footageEl = document.getElementById('footageInput');
+        if (footageEl) {
+          footageEl.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (state.customFootage && state.customFootage.url) {
+              URL.revokeObjectURL(state.customFootage.url);
+            }
+            const url = URL.createObjectURL(file);
+            state.customFootage = {
+              url,
+              type: file.type.startsWith('video/') ? 'video' : 'image',
+              name: file.name
+            };
+            e.target.value = '';
             render();
-            break;
-          }
-          case 'btnReplaceFootage':
-            document.getElementById('footageInput').click();
-            break;
+          });
         }
-      });
 
-      document.addEventListener('input', (e) => {
-        if (e.target && e.target.id === 'promptInput') {
-          state.draftPrompts[state.selectedRobotId] = e.target.value;
+        // Expose testable hooks for automated guard tests
+        if (typeof window !== 'undefined') {
+          window.__SKILLBOX__ = {
+            state,
+            ROBOTS,
+            SCENARIOS,
+            selectRobot,
+            setView,
+            startTaskForCurrentRobot,
+            updateTaskParam,
+            confirmDetailsAndPrepare,
+            reopenTaskForReedit,
+            advanceBy3Hours,
+            jumpToServiceWindow,
+            completeExecution,
+            resetDemo,
+            canEditTaskParams,
+            formatClock,
+            formatWindowCompact,
+            getTask,
+            getScenario
+          };
         }
-      });
 
-      document.getElementById('footageInput').addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        if (state.customFootage && state.customFootage.url) {
-          URL.revokeObjectURL(state.customFootage.url);
-        }
-        const url = URL.createObjectURL(file);
-        state.customFootage = {
-          url,
-          type: file.type.startsWith('video/') ? 'video' : 'image',
-          name: file.name
-        };
-        e.target.value = '';
         render();
-      });
-
-      // Initial render
-      render();
+      }
     })();
   </script>
 </body>

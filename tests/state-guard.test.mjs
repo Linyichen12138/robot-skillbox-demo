@@ -1,0 +1,222 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+
+const htmlPath = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'index.html');
+const html = fs.readFileSync(htmlPath, 'utf8');
+const match = html.match(/<script>([\s\S]*?)<\/script>/);
+assert.ok(match, 'index.html must contain an inline <script> block');
+
+function loadApp() {
+  const timers = new Map();
+  let nextTimerId = 1;
+  const fakeWindow = {
+    matchMedia: () => ({ matches: false })
+  };
+  const fakeDocument = {
+    addEventListener: () => {},
+    getElementById: () => null,
+    querySelectorAll: () => [],
+    body: { dataset: {} }
+  };
+
+  const sandbox = {
+    window: fakeWindow,
+    document: fakeDocument,
+    setInterval: (fn, ms) => {
+      const id = nextTimerId++;
+      timers.set(id, { fn, ms });
+      return id;
+    },
+    clearInterval: (id) => {
+      timers.delete(id);
+    },
+    console,
+    Date,
+    Math,
+    Object,
+    Array,
+    String,
+    Number,
+    Boolean,
+    URL: { createObjectURL: () => 'blob:mock', revokeObjectURL: () => {} }
+  };
+
+  vm.runInNewContext(match[1], sandbox);
+  assert.ok(fakeWindow.__SKILLBOX__, '__SKILLBOX__ test hook must be exposed');
+
+  return {
+    api: fakeWindow.__SKILLBOX__,
+    tickAllIntervals(steps = 10) {
+      for (let i = 0; i < steps; i++) {
+        for (const [id, t] of [...timers.entries()]) {
+          if (timers.has(id)) t.fn();
+        }
+      }
+    },
+    activeTimerCount: () => timers.size
+  };
+}
+
+// 1. Multi-robot concurrent flashing must NOT cancel an earlier robot's timer
+{
+  const { api, tickAllIntervals, activeTimerCount } = loadApp();
+  api.selectRobot('unit-01');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-01');
+
+  api.selectRobot('unit-02');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-02');
+
+  api.advanceBy3Hours(false);
+  assert.equal(api.getTask('unit-01').status, 'flashing', 'unit-01 should enter flashing');
+  assert.equal(api.getTask('unit-02').status, 'flashing', 'unit-02 should enter flashing concurrently');
+  assert.equal(activeTimerCount(), 2, 'each flashing robot must hold its own independent timer');
+
+  tickAllIntervals(6);
+  assert.equal(api.getTask('unit-01').status, 'ready', 'unit-01 must finish flashing to ready');
+  assert.equal(api.getTask('unit-02').status, 'ready', 'unit-02 must finish flashing to ready');
+  assert.equal(api.getTask('unit-01').flashProgress, 100);
+  assert.equal(api.getTask('unit-02').flashProgress, 100);
+  assert.equal(activeTimerCount(), 0, 'timers must be cleaned up once finished');
+}
+
+// 2. Editing a clarifying task's draft prompt must be preserved & locked on confirm
+{
+  const { api } = loadApp();
+  api.selectRobot('unit-01');
+  api.startTaskForCurrentRobot();
+  api.state.draftPrompts['unit-01'] = '明天上午 9:00 到 10:00，给 VIP 客人端一杯手冲咖啡';
+  api.updateTaskParam('unit-01', 'q1', '外带纸杯（带杯套）');
+  api.confirmDetailsAndPrepare('unit-01');
+  assert.equal(
+    api.getTask('unit-01').prompt,
+    '明天上午 9:00 到 10:00，给 VIP 客人端一杯手冲咖啡',
+    'confirming details must lock the edited prompt text'
+  );
+  assert.equal(api.getTask('unit-01').params.q1, '外带纸杯（带杯套）');
+}
+
+// 3. Per-task service window gating: unit-04 (09:30-11:30) must NOT execute at 09:00
+{
+  const { api } = loadApp();
+  api.selectRobot('unit-01');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-01');
+
+  api.selectRobot('unit-04');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-04');
+
+  api.advanceBy3Hours(true);
+  assert.equal(api.getTask('unit-01').status, 'ready');
+  assert.equal(api.getTask('unit-04').status, 'ready');
+
+  // Jump to unit-01's 09:00 window
+  api.selectRobot('unit-01');
+  api.jumpToServiceWindow();
+  assert.equal(api.formatClock(api.state.simNowMs), '12月5日 09:00');
+  assert.equal(api.getTask('unit-01').status, 'executing', 'unit-01 should execute at 09:00');
+  assert.equal(api.getTask('unit-04').status, 'ready', 'unit-04 (09:30-11:30) must NOT execute early at 09:00');
+
+  // Now jump to unit-04's 09:30 window
+  api.selectRobot('unit-04');
+  api.jumpToServiceWindow();
+  assert.equal(api.formatClock(api.state.simNowMs), '12月5日 09:30');
+  assert.equal(api.getTask('unit-04').status, 'executing', 'unit-04 should execute once clock enters 09:30');
+}
+
+// 4. Non-coffee robot (unit-03) uses its own non-coffee scenario questions & wording
+{
+  const { api } = loadApp();
+  api.selectRobot('unit-03');
+  api.startTaskForCurrentRobot();
+  const task3 = api.getTask('unit-03');
+  const sc3 = api.getScenario(task3.scenarioId);
+  const combined = [
+    sc3.title,
+    sc3.activeVerb,
+    sc3.doneVerb,
+    ...sc3.questions.map((q) => q.label + q.options.join(''))
+  ].join(' ');
+  assert.equal(combined.includes('咖啡'), false, 'unit-03 meeting delivery scenario must not leak coffee wording');
+}
+
+// 5. Parameter writes are strictly blocked once flashing/ready/executing/completed; reedit resets to clarifying
+{
+  const { api } = loadApp();
+  api.selectRobot('unit-01');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-01');
+  api.advanceBy3Hours(true);
+  assert.equal(api.getTask('unit-01').status, 'ready');
+  assert.equal(api.canEditTaskParams(api.getTask('unit-01')), false, 'ready task cannot silently mutate params');
+
+  api.updateTaskParam('unit-01', 'q1', '外带纸杯（带杯套）');
+  assert.equal(api.getTask('unit-01').params.q1, '陶瓷杯（配托盘）', 'write must be rejected while ready');
+
+  // Reopen for reedit forces re-clarify & re-flash
+  api.reopenTaskForReedit('unit-01');
+  assert.equal(api.getTask('unit-01').status, 'clarifying');
+  assert.equal(api.getTask('unit-01').flashProgress, 0);
+  api.updateTaskParam('unit-01', 'q1', '外带纸杯（带杯套）');
+  api.confirmDetailsAndPrepare('unit-01');
+  api.advanceBy3Hours(true);
+  api.jumpToServiceWindow();
+  assert.equal(api.getTask('unit-01').status, 'executing');
+  assert.equal(api.canEditTaskParams(api.getTask('unit-01')), false);
+
+  api.updateTaskParam('unit-01', 'q1', '双层玻璃杯');
+  assert.equal(api.getTask('unit-01').params.q1, '外带纸杯（带杯套）', 'write must be rejected while executing');
+}
+
+// 6. Monotonic forward clock: task created on Day 2 09:00 must flash on Day 2 12:00 (never backwards to Day 1)
+{
+  const { api } = loadApp();
+  api.jumpToServiceWindow(); // jumps to 12/05 09:00
+  assert.equal(api.formatClock(api.state.simNowMs), '12月5日 09:00');
+
+  api.selectRobot('unit-01');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-01');
+  const task = api.getTask('unit-01');
+  assert.equal(api.formatClock(task.createdAtMs), '12月5日 09:00');
+  assert.equal(api.formatClock(task.serviceStartMs), '12月6日 09:00', 'service window must be next day relative to creation');
+
+  api.advanceBy3Hours(true);
+  assert.equal(api.formatClock(api.state.simNowMs), '12月5日 12:00', 'advance 3h must always move forward');
+  assert.ok(task.flashedAtMs >= task.createdAtMs, 'flashedAtMs must never precede createdAtMs');
+  assert.equal(api.formatClock(task.flashedAtMs), '12月5日 12:00');
+}
+
+// 7. Strict gate: jumping to service window while clarifying or preparing never executes
+{
+  const { api } = loadApp();
+  api.selectRobot('unit-01');
+  api.startTaskForCurrentRobot();
+  api.jumpToServiceWindow();
+  assert.equal(api.getTask('unit-01').status, 'clarifying', 'unconfirmed task must never execute');
+
+  api.resetDemo();
+  api.selectRobot('unit-01');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-01');
+  api.jumpToServiceWindow();
+  assert.equal(api.getTask('unit-01').status, 'preparing', 'un-flashed task must never execute even when clock reaches service window');
+}
+
+// 8. Reset clears all running flash timers
+{
+  const { api, activeTimerCount } = loadApp();
+  api.selectRobot('unit-01');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-01');
+  api.advanceBy3Hours(false);
+  assert.equal(activeTimerCount(), 1);
+  api.resetDemo();
+  assert.equal(activeTimerCount(), 0, 'resetDemo must clear all active flash timers');
+}
+
+console.log('ALL 8 STATE GUARD TESTS PASSED');
