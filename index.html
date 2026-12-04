@@ -1948,7 +1948,8 @@
         },
         tasksByRobotId: {},        // robotId -> Task
         editingParamsRobotId: null,
-        customFootage: null,       // { url, type: 'image' | 'video', name }
+        footageByRobotId: {},      // robotId -> { url, type: 'image' | 'video', name }
+        pendingFootageRobotId: null,
         flashTimersByRobotId: {}   // robotId -> intervalId (independent per robot)
       };
 
@@ -2055,7 +2056,9 @@
           case 'flashing':
             return { text: `正在刷入 ${task.boxId}（${task.flashProgress}%）`, dot: 'active', short: '刷入盒子中' };
           case 'ready':
-            return { text: `盒子已就绪 · 等待 ${startLabel}`, dot: 'online', short: '已刷入待命' };
+            return task.missedWindow
+              ? { text: `已错过服务窗口（${startLabel}）`, dot: 'warn', short: '已错过窗口' }
+              : { text: `盒子已就绪 · 等待 ${startLabel}`, dot: 'online', short: '已刷入待命' };
           case 'executing':
             return { text: scenario.activeVerb, dot: 'online', short: '执行中' };
           case 'completed':
@@ -2141,6 +2144,8 @@
           params: getDefaultParams(scenario),
           flashProgress: 0,
           flashedAtMs: null,
+          completedAtMs: null,
+          missedWindow: false,
           gateNotice: null
         };
         render();
@@ -2181,6 +2186,8 @@
         task.status = 'preparing';
         task.flashProgress = 0;
         task.flashedAtMs = null;
+        task.completedAtMs = null;
+        task.missedWindow = false;
         task.gateNotice = null;
         state.editingParamsRobotId = null;
         state.activeView = 'progress';
@@ -2196,6 +2203,8 @@
         task.readyAtMs = null;
         task.flashProgress = 0;
         task.flashedAtMs = null;
+        task.completedAtMs = null;
+        task.missedWindow = false;
         task.gateNotice = '已重新开放修改：调整要求后需重新确认并完成 3 小时云端训练与刷入，才会生效。';
         state.editingParamsRobotId = null;
         state.draftPrompts[robotId] = task.prompt;
@@ -2210,10 +2219,14 @@
         task.gateNotice = null;
         if (state.simNowMs >= task.serviceStartMs && state.simNowMs < task.serviceEndMs) {
           task.status = 'executing';
+          task.missedWindow = false;
         } else if (state.simNowMs >= task.serviceEndMs) {
           task.status = 'ready';
+          task.missedWindow = true;
+          task.gateNotice = `技能已写入 ${task.boxId}，但原定服务窗口（${formatClock(task.serviceStartMs)}）已结束，机器人未补执行。`;
         } else {
           task.status = 'ready';
+          task.missedWindow = false;
         }
         if (state.editingParamsRobotId === task.robotId) {
           state.editingParamsRobotId = null;
@@ -2256,7 +2269,10 @@
         Object.values(state.tasksByRobotId).forEach((task) => {
           if (!task) return;
           if (task.status === 'clarifying') {
-            if (nowMs >= task.serviceStartMs) {
+            if (nowMs >= task.serviceEndMs) {
+              task.missedWindow = true;
+              task.gateNotice = `服务窗口（${formatClock(task.serviceStartMs)}–${formatTimeRange(task.serviceStartMs, task.serviceEndMs).split('–')[1]}）已结束，因细节未确认、云端未生成技能，${task.robotName}未能执行。`;
+            } else if (nowMs >= task.serviceStartMs) {
               task.gateNotice = `已到服务窗口（${formatClock(task.serviceStartMs)}），但任务细节尚未确认、云端未生成技能，${task.robotName}不会执行。`;
             } else {
               task.gateNotice = `演示时钟已推进至 ${formatClock(nowMs)}，但因任务细节尚未确认，云端未启动训练，也不会向 ${task.boxId} 下发技能。`;
@@ -2264,26 +2280,43 @@
           } else if (task.status === 'preparing') {
             if (opts.allowAutoFlash && task.readyAtMs !== null && nowMs >= task.readyAtMs) {
               runFlashSequence(task, opts.immediateFlash);
+            } else if (nowMs >= task.serviceEndMs) {
+              task.missedWindow = true;
+              task.gateNotice = `服务窗口（${formatClock(task.serviceStartMs)}）已结束，因技能未完成刷入 ${task.boxId}，${task.robotName}未能执行。`;
             } else if (nowMs >= task.serviceStartMs) {
               task.gateNotice = `已到服务窗口（${formatClock(task.serviceStartMs)}），但技能尚未完成刷入 ${task.boxId}，为保证安全机器人不会执行。请先点击「推进 3 小时」完成自动下发。`;
             }
           } else if (task.status === 'flashing') {
-            if (nowMs >= task.serviceStartMs) {
+            if (nowMs >= task.serviceEndMs) {
+              task.missedWindow = true;
+              task.gateNotice = `原定服务窗口已结束，技能仍在写入 ${task.boxId}，本时段未能执行。`;
+            } else if (nowMs >= task.serviceStartMs) {
               task.gateNotice = `技能正在刷入 ${task.boxId}，待写入校验完成后方可接管执行。`;
             }
           } else if (task.status === 'ready') {
+            if (task.missedWindow) {
+              return;
+            }
             if (nowMs >= task.serviceStartMs && nowMs < task.serviceEndMs) {
               task.status = 'executing';
               task.gateNotice = null;
               if (state.editingParamsRobotId === task.robotId) {
                 state.editingParamsRobotId = null;
               }
-            } else if (nowMs < task.serviceStartMs) {
+            } else if (nowMs >= task.serviceEndMs) {
+              task.status = 'completed';
+              task.completedAtMs = task.serviceEndMs;
+              task.gateNotice = null;
+              if (state.editingParamsRobotId === task.robotId) {
+                state.editingParamsRobotId = null;
+              }
+            } else {
               task.gateNotice = null;
             }
           } else if (task.status === 'executing') {
             if (nowMs >= task.serviceEndMs) {
               task.status = 'completed';
+              task.completedAtMs = task.serviceEndMs;
               task.gateNotice = null;
             }
           }
@@ -2335,21 +2368,35 @@
         const task = getTask(robotId);
         if (!task || task.status !== 'executing') return;
         task.status = 'completed';
+        task.completedAtMs = state.simNowMs;
         task.gateNotice = null;
+        render();
+      }
+
+      function setTaskFootage(robotId, footage) {
+        if (!robotId) return;
+        const prev = state.footageByRobotId[robotId];
+        if (prev && prev.url && typeof URL !== 'undefined') {
+          URL.revokeObjectURL(prev.url);
+        }
+        state.footageByRobotId[robotId] = footage;
         render();
       }
 
       function resetDemo() {
         clearAllFlashTimers();
-        if (state.customFootage && state.customFootage.url && typeof URL !== 'undefined') {
-          URL.revokeObjectURL(state.customFootage.url);
+        if (typeof URL !== 'undefined') {
+          Object.values(state.footageByRobotId).forEach((item) => {
+            if (item && item.url) URL.revokeObjectURL(item.url);
+          });
         }
         state.activeView = 'fleet';
         state.selectedRobotId = 'unit-01';
         state.simNowMs = INITIAL_SIM_MS;
         state.tasksByRobotId = {};
         state.editingParamsRobotId = null;
-        state.customFootage = null;
+        state.footageByRobotId = {};
+        state.pendingFootageRobotId = null;
         ROBOTS.forEach((r) => {
           state.draftPrompts[r.id] = '';
         });
@@ -2623,19 +2670,42 @@
 
           ${task && task.status === 'clarifying' ? renderClarifyCard(task) : ''}
 
-          ${task && task.status !== 'clarifying' ? `
-            <div class="inline-notice">
-              <div>
-                <strong>${escapeHtml(robot.shortName)} 已接单，云端正在按你的要求处理。</strong>
-                <div style="font-size: 12px; color: var(--color-ink-60); margin-top: 4px;">
-                  已确认细节：${getScenario(task.scenarioId).questions.map((q) => escapeHtml(task.params[q.key])).join(' · ')}
-                </div>
+          ${task && task.status !== 'clarifying' ? renderAssignStatusBanner(robot, task) : ''}
+        `;
+      }
+
+      function renderAssignStatusBanner(robot, task) {
+        const sc = getScenario(task.scenarioId);
+        let headline = `${robot.shortName} 已接单，云端正在后台自动训练专属技能（约 3 小时）。`;
+        let ctaLabel = '查看训练与刷入进度';
+        if (task.status === 'flashing') {
+          headline = `专属技能已生成，正在自动刷入 ${robot.boxId}（${task.flashProgress}%）。`;
+          ctaLabel = '查看刷入进度';
+        } else if (task.status === 'ready') {
+          headline = task.missedWindow
+            ? `技能已刷入 ${robot.boxId}，但原定服务窗口已结束，未补执行。`
+            : `技能包已刷入 ${robot.boxId} 并就绪，等待 ${formatClock(task.serviceStartMs)} 自动执行。`;
+          ctaLabel = '查看就绪状态';
+        } else if (task.status === 'executing') {
+          headline = `${robot.shortName}${sc.activeVerb}（当前由 ${robot.boxId} 本地控制）。`;
+          ctaLabel = '查看实时执行画面';
+        } else if (task.status === 'completed') {
+          headline = `${robot.shortName}${sc.doneVerb}（完成于 ${formatClock(task.completedAtMs || task.serviceEndMs)}）。`;
+          ctaLabel = '查看执行结果';
+        }
+
+        return `
+          <div class="inline-notice">
+            <div>
+              <strong>${escapeHtml(headline)}</strong>
+              <div style="font-size: 12px; color: var(--color-ink-60); margin-top: 4px;">
+                已确认细节：${sc.questions.map((q) => escapeHtml(task.params[q.key])).join(' · ')}
               </div>
-              <button type="button" class="action-btn action-btn--solid" data-go-view="progress">
-                查看准备与刷入进度 <span class="action-arrow">↗</span>
-              </button>
             </div>
-          ` : ''}
+            <button type="button" class="action-btn action-btn--solid" data-go-view="progress">
+              ${escapeHtml(ctaLabel)} <span class="action-arrow">↗</span>
+            </button>
+          </div>
         `;
       }
 
@@ -2840,7 +2910,7 @@
                       </div>
                     </div>
                   ` : ''}
-                  ${task.status === 'ready' ? `
+                  ${task.status === 'ready' && !task.missedWindow ? `
                     <div style="margin-top: 14px;">
                       <button type="button" class="action-btn action-btn--solid" id="btnCardNextMorning">
                         演示快进：跳至 ${escapeHtml(startLabel)} 查看执行 <span class="action-arrow">↗</span>
@@ -2862,13 +2932,15 @@
                     ${task.status === 'executing'
                       ? `${escapeHtml(task.robotName)} 正在由 ${escapeHtml(task.boxId)} 控制，${escapeHtml(scenario.activeVerb)}。`
                       : task.status === 'completed'
-                        ? `${escapeHtml(scenario.doneVerb)}，${escapeHtml(task.boxId)} 已结束控制，机器人返回待命位。`
-                        : `仅当背部小盒子已收到技能包，且时钟进入 ${escapeHtml(startLabel)} 服务窗口时才会启动执行。`}
+                        ? `${escapeHtml(scenario.doneVerb)}（完成于 ${escapeHtml(formatClock(task.completedAtMs || task.serviceEndMs))}），${escapeHtml(task.boxId)} 已结束控制，机器人返回待命位。`
+                        : task.missedWindow
+                          ? `原定服务窗口（${escapeHtml(startLabel)}）已结束，本时段未能执行；如需继续服务可点击右侧「修改并重新准备」重新排期。`
+                          : `仅当背部小盒子已收到技能包，且时钟进入 ${escapeHtml(startLabel)} 服务窗口时才会启动执行。`}
                   </p>
                 </div>
                 <span class="status-chip">
-                  <span class="status-dot status-dot--${task.status === 'executing' ? 'online' : (task.status === 'completed' ? 'dark' : '')}"></span>
-                  ${task.status === 'executing' ? '执行中' : (task.status === 'completed' ? '已完成' : '等待窗口')}
+                  <span class="status-dot status-dot--${task.status === 'executing' ? 'online' : (task.status === 'completed' ? 'dark' : (task.missedWindow ? 'warn' : ''))}"></span>
+                  ${task.status === 'executing' ? '执行中' : (task.status === 'completed' ? '已完成' : (task.missedWindow ? '已错过' : '等待窗口'))}
                 </span>
               </div>
             </div>
@@ -2926,12 +2998,13 @@
         const scenario = getScenario(task.scenarioId);
         const isDone = task.status === 'completed';
         const steps = scenario.execSteps(task.params);
+        const footage = state.footageByRobotId[task.robotId] || null;
         let mediaMarkup = `<div class="exec-hero__ambient"></div>`;
-        if (state.customFootage) {
-          if (state.customFootage.type === 'video') {
-            mediaMarkup = `<video class="exec-hero__media" src="${state.customFootage.url}" autoplay loop muted playsinline></video>`;
+        if (footage) {
+          if (footage.type === 'video') {
+            mediaMarkup = `<video class="exec-hero__media" src="${footage.url}" autoplay loop muted playsinline></video>`;
           } else {
-            mediaMarkup = `<img class="exec-hero__media" src="${state.customFootage.url}" alt="${escapeHtml(task.robotName)}实拍执行画面" />`;
+            mediaMarkup = `<img class="exec-hero__media" src="${footage.url}" alt="${escapeHtml(task.robotName)}实拍执行画面" />`;
           }
         }
 
@@ -2944,7 +3017,7 @@
               <span class="live-tag">
                 <span class="status-dot status-dot--${isDone ? 'dark' : 'online'}" style="${isDone ? 'background:#ffffff;' : ''}"></span>
                 ${isDone
-                  ? `SERVICE COMPLETED · ${escapeHtml(formatClock(task.serviceEndMs))}`
+                  ? `SERVICE COMPLETED · ${escapeHtml(formatClock(task.completedAtMs || state.simNowMs))}`
                   : `LIVE SIMULATION · ${escapeHtml(formatClock(state.simNowMs))} · 模拟场景示意`}
               </span>
               <span style="font-family: var(--font-display); font-size: 12px; color: rgba(255,255,255,0.68); letter-spacing: 0.04em;">
@@ -2966,11 +3039,11 @@
                 <h2 class="exec-hero__title">${escapeHtml(task.robotCode)} · ${escapeHtml(isDone ? scenario.doneVerb : scenario.activeVerb)}</h2>
                 <p class="exec-hero__sub">
                   核对要求：${escapeHtml(formatMonthDay(task.serviceStartMs))} ${escapeHtml(formatTimeRange(task.serviceStartMs, task.serviceEndMs))} · ${scenario.questions.map((q) => escapeHtml(task.params[q.key])).join(' · ')}。
-                  ${state.customFootage ? `当前底图：${escapeHtml(state.customFootage.name)}` : '当前为模拟视效占位，支持一键导入公司实拍照片或视频。'}
+                  ${footage ? `当前底图：${escapeHtml(footage.name)}` : '当前为模拟视效占位，支持一键导入公司实拍照片或视频。'}
                 </p>
               </div>
               <div class="exec-hero__actions">
-                <button type="button" class="action-btn action-btn--light" id="btnReplaceFootage">
+                <button type="button" class="action-btn action-btn--light" data-replace-footage="${task.robotId}">
                   替换实拍素材 <span class="action-arrow">↗</span>
                 </button>
                 ${!isDone ? `
@@ -3031,16 +3104,20 @@
             link23 = `无线刷入 ${task.boxId}（${task.flashProgress}%）`;
           } else if (task.status === 'ready') {
             activeNode = 3;
-            n1State = '已收就绪回执';
-            n1Desc = `已确认 ${task.boxId} 写入完成，当前仅作日程状态展示。`;
+            n1State = task.missedWindow ? '已错过窗口' : '已收就绪回执';
+            n1Desc = task.missedWindow
+              ? `原定服务窗口已结束，可重新排期下发。`
+              : `已确认 ${task.boxId} 写入完成，当前仅作日程状态展示。`;
             n2State = '已完成下发';
             n2Desc = `专属技能包已于 ${formatClock(task.flashedAtMs || state.simNowMs)} 完成推送并归档。`;
-            n3State = '定时守候';
-            n3Desc = `${task.boxId} 已存妥技能包，等待 ${startLabel} 自动触发控制。`;
-            n4State = `等待 ${startLabel.split(' ')[1]}`;
+            n3State = task.missedWindow ? '窗口已过' : '定时守候';
+            n3Desc = task.missedWindow
+              ? `${task.boxId} 已存妥技能包，但原定窗口已过，未擅自补执行。`
+              : `${task.boxId} 已存妥技能包，等待 ${startLabel} 自动触发控制。`;
+            n4State = task.missedWindow ? '未执行' : `等待 ${startLabel.split(' ')[1]}`;
             link12 = '已完成';
             link23 = `已写入 ${task.boxId}`;
-            link34 = `等待 ${startLabel} 触发`;
+            link34 = task.missedWindow ? '原定窗口已结束' : `等待 ${startLabel} 触发`;
           } else if (task.status === 'executing') {
             activeNode = 4;
             n1State = '实时回看';
@@ -3094,9 +3171,13 @@
 
       function render() {
         if (typeof document === 'undefined' || !document.getElementById('demoClockLabel')) return;
+        const isTypingPrompt =
+          document.activeElement && document.activeElement.id === 'promptInput';
         renderChrome();
         renderFleetView();
-        renderAssignView();
+        if (!isTypingPrompt) {
+          renderAssignView();
+        }
         renderProgressView();
         renderXrayPanel();
       }
@@ -3148,6 +3229,13 @@
           const completeBtn = e.target.closest('[data-complete-exec]');
           if (completeBtn) {
             completeExecution(completeBtn.dataset.completeExec);
+            return;
+          }
+
+          const replaceBtn = e.target.closest('[data-replace-footage]');
+          if (replaceBtn) {
+            state.pendingFootageRobotId = replaceBtn.dataset.replaceFootage;
+            document.getElementById('footageInput').click();
             return;
           }
 
@@ -3220,9 +3308,6 @@
               render();
               break;
             }
-            case 'btnReplaceFootage':
-              document.getElementById('footageInput').click();
-              break;
           }
         });
 
@@ -3242,17 +3327,15 @@
           footageEl.addEventListener('change', (e) => {
             const file = e.target.files && e.target.files[0];
             if (!file) return;
-            if (state.customFootage && state.customFootage.url) {
-              URL.revokeObjectURL(state.customFootage.url);
-            }
+            const targetRobotId = state.pendingFootageRobotId || state.selectedRobotId;
             const url = URL.createObjectURL(file);
-            state.customFootage = {
+            setTaskFootage(targetRobotId, {
               url,
               type: file.type.startsWith('video/') ? 'video' : 'image',
               name: file.name
-            };
+            });
+            state.pendingFootageRobotId = null;
             e.target.value = '';
-            render();
           });
         }
 
@@ -3271,10 +3354,13 @@
             advanceBy3Hours,
             jumpToServiceWindow,
             completeExecution,
+            setTaskFootage,
             resetDemo,
             canEditTaskParams,
             formatClock,
             formatWindowCompact,
+            renderAssignStatusBanner,
+            renderDarkExecutionHero,
             getTask,
             getScenario
           };

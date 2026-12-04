@@ -219,4 +219,91 @@ function loadApp() {
   assert.equal(activeTimerCount(), 0, 'resetDemo must clear all active flash timers');
 }
 
-console.log('ALL 8 STATE GUARD TESTS PASSED');
+// 9. Jumping past an earlier ready robot's window settles it as completed (and unready task as missed)
+{
+  const { api } = loadApp();
+  // unit-01 (09:00-10:00) ready, unit-02 (10:30-11:00) still clarifying, unit-03 (14:00-15:00) ready
+  api.selectRobot('unit-01');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-01');
+
+  api.selectRobot('unit-02');
+  api.startTaskForCurrentRobot(); // stays clarifying
+
+  api.selectRobot('unit-03');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-03');
+
+  api.advanceBy3Hours(true);
+  assert.equal(api.getTask('unit-01').status, 'ready');
+  assert.equal(api.getTask('unit-03').status, 'ready');
+
+  // Jump straight to unit-03's 14:00 window (crossing unit-01 09:00-10:00 and unit-02 10:30-11:00)
+  api.selectRobot('unit-03');
+  api.jumpToServiceWindow();
+  assert.equal(api.formatClock(api.state.simNowMs), '12月5日 14:00');
+  assert.equal(api.getTask('unit-03').status, 'executing');
+  assert.equal(api.getTask('unit-01').status, 'completed', 'ready unit-01 crossed past 10:00 must settle as completed');
+  assert.equal(api.formatClock(api.getTask('unit-01').completedAtMs), '12月5日 10:00');
+  assert.equal(api.getTask('unit-02').status, 'clarifying', 'unconfirmed unit-02 must never execute');
+  assert.equal(api.getTask('unit-02').missedWindow, true, 'unconfirmed unit-02 crossed past 11:00 must mark missedWindow');
+}
+
+// 10. Custom footage is strictly isolated per robot
+{
+  const { api } = loadApp();
+  api.selectRobot('unit-01');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-01');
+
+  api.selectRobot('unit-04');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-04');
+
+  api.advanceBy3Hours(true);
+  api.selectRobot('unit-01');
+  api.jumpToServiceWindow();
+  api.setTaskFootage('unit-01', { url: 'blob:coffee', type: 'image', name: 'coffee.jpg' });
+
+  api.selectRobot('unit-04');
+  api.jumpToServiceWindow();
+  const hero1 = api.renderDarkExecutionHero(api.getTask('unit-01'));
+  const hero4 = api.renderDarkExecutionHero(api.getTask('unit-04'));
+  assert.ok(hero1.includes('blob:coffee'), 'unit-01 hero should show its uploaded footage');
+  assert.equal(hero4.includes('blob:coffee'), false, 'unit-04 hero must NOT inherit unit-01 footage');
+}
+
+// 11. Manual completion records actual click timestamp (not future window end)
+{
+  const { api } = loadApp();
+  api.selectRobot('unit-01');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-01');
+  api.advanceBy3Hours(true);
+  api.jumpToServiceWindow(); // 12/05 09:00
+  api.completeExecution('unit-01');
+  assert.equal(api.formatClock(api.getTask('unit-01').completedAtMs), '12月5日 09:00');
+  const hero = api.renderDarkExecutionHero(api.getTask('unit-01'));
+  assert.ok(hero.includes('12月5日 09:00'), 'manual completion hero must display actual completion time 09:00');
+  assert.equal(hero.includes('SERVICE COMPLETED · 12月5日 10:00'), false);
+}
+
+// 12. Assign view status banner reflects ready/executing/completed accurately (never stuck on "云端正在处理")
+{
+  const { api } = loadApp();
+  api.selectRobot('unit-01');
+  api.startTaskForCurrentRobot();
+  api.confirmDetailsAndPrepare('unit-01');
+  api.advanceBy3Hours(true);
+  api.jumpToServiceWindow();
+  const execBanner = api.renderAssignStatusBanner(api.ROBOTS[0], api.getTask('unit-01'));
+  assert.equal(execBanner.includes('云端正在'), false, 'executing banner must not say cloud is processing');
+  assert.ok(execBanner.includes('查看实时执行画面'));
+
+  api.completeExecution('unit-01');
+  const doneBanner = api.renderAssignStatusBanner(api.ROBOTS[0], api.getTask('unit-01'));
+  assert.equal(doneBanner.includes('云端正在'), false, 'completed banner must not say cloud is processing');
+  assert.ok(doneBanner.includes('查看执行结果'));
+}
+
+console.log('ALL 12 STATE GUARD TESTS PASSED');
