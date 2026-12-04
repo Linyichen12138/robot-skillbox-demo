@@ -1,0 +1,2918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKILLBOX OS · 机器人外挂技能盒子交互原型（模拟演示）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --color-white: #ffffff;
+      --color-black: #000000;
+      --color-black-alt: #1d1d1d;
+      --color-figure-black: #0c0c0c;
+      --color-figure-white: #f6f6ef;
+      --color-grey-alt-2: #2e2e2e;
+      --color-ink-60: rgba(12, 12, 12, 0.6);
+      --color-ink-40: rgba(12, 12, 12, 0.4);
+      --color-ink-20: rgba(12, 12, 12, 0.2);
+      --color-ink-12: rgba(12, 12, 12, 0.12);
+      --color-ink-06: rgba(12, 12, 12, 0.05);
+      --color-white-70: rgba(255, 255, 255, 0.72);
+      --color-white-24: rgba(255, 255, 255, 0.24);
+      --color-accent: #797af2;
+      --color-success: #49d219;
+      --color-error: #dd2424;
+      --color-stage: #e9e9e1;
+
+      --font-display: 'Space Grotesk', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif;
+      --font-body: 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif;
+
+      --radius-action: 12px;
+      --radius-pill: 24px;
+      --radius-frame: 16px;
+      --transition: 0.3s ease-in-out;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--color-stage);
+      color: var(--color-figure-black);
+      font-family: var(--font-body);
+      font-weight: 400;
+      line-height: 1.5;
+      letter-spacing: -0.01em;
+      display: flex;
+      flex-direction: column;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+
+    /* ================= Demo Director Bar (External Prototype Controls) ================= */
+    .demo-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(12, 12, 12, 0.96);
+      color: var(--color-figure-white);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      transition: transform var(--transition), opacity var(--transition);
+    }
+
+    .demo-bar.is-hidden {
+      display: none;
+    }
+
+    .demo-bar__left,
+    .demo-bar__center,
+    .demo-bar__right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .demo-badge {
+      font-family: var(--font-display);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-size: 11px;
+      padding: 3px 9px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      color: var(--color-figure-white);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .demo-badge__dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--color-success);
+    }
+
+    .demo-clock {
+      font-family: var(--font-display);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: rgba(246, 246, 239, 0.85);
+      padding: 0 8px 0 4px;
+      border-right: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .demo-clock strong {
+      font-weight: 500;
+      color: var(--color-white);
+      margin-left: 6px;
+    }
+
+    .demo-btn {
+      background: transparent;
+      color: rgba(246, 246, 239, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 400;
+      transition: background var(--transition), color var(--transition), border-color var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .demo-btn:hover {
+      background: var(--color-white);
+      color: var(--color-figure-black);
+      border-color: var(--color-white);
+    }
+
+    .demo-btn.is-active {
+      background: var(--color-figure-white);
+      color: var(--color-figure-black);
+      border-color: var(--color-figure-white);
+    }
+
+    .demo-btn--ghost {
+      border-color: transparent;
+      color: rgba(246, 246, 239, 0.62);
+    }
+
+    .demo-btn--ghost:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--color-white);
+      border-color: transparent;
+    }
+
+    .demo-reopen {
+      position: fixed;
+      top: 12px;
+      right: 16px;
+      z-index: 60;
+      background: rgba(12, 12, 12, 0.72);
+      color: var(--color-figure-white);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      backdrop-filter: blur(10px);
+      display: none;
+    }
+
+    .demo-reopen.is-visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ================= Outer Workspace & Device Frame ================= */
+    .stage {
+      flex: 1;
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 20px;
+    }
+
+    .device-shell {
+      width: 100%;
+      max-width: 1200px;
+      min-height: 760px;
+      background: var(--color-figure-white);
+      border: 1px solid var(--color-ink-12);
+      border-radius: var(--radius-frame);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: max-width var(--transition), border-radius var(--transition);
+    }
+
+    body[data-device="phone"] .stage {
+      align-items: flex-start;
+    }
+
+    body[data-device="phone"] .device-shell {
+      max-width: 396px;
+      min-height: 812px;
+      border-radius: 34px;
+      border: 1px solid rgba(12, 12, 12, 0.22);
+    }
+
+    /* ================= Product Header (Figure Minimal Nav) ================= */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 40px;
+      border-bottom: 1px solid var(--color-ink-12);
+      background: var(--color-figure-white);
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--color-figure-black);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--color-ink-60);
+      margin-left: 8px;
+      padding-left: 10px;
+      border-left: 1px solid var(--color-ink-20);
+      white-space: nowrap;
+    }
+
+    .app-nav {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .nav-link {
+      background: none;
+      border: none;
+      padding: 6px 0;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--color-ink-60);
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color var(--transition);
+      white-space: nowrap;
+    }
+
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1.5px;
+      background: var(--color-figure-black);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform var(--transition);
+    }
+
+    .nav-link:hover,
+    .nav-link.is-active {
+      color: var(--color-figure-black);
+    }
+
+    .nav-link:hover::after,
+    .nav-link.is-active::after {
+      transform: scaleX(1);
+    }
+
+    .nav-num {
+      font-size: 11px;
+      color: var(--color-ink-40);
+    }
+
+    .nav-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--color-accent);
+      display: none;
+    }
+
+    .nav-dot.is-visible {
+      display: inline-block;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: var(--color-ink-60);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .sim-pill {
+      font-size: 11px;
+      color: var(--color-ink-60);
+      border: 1px solid var(--color-ink-20);
+      border-radius: 999px;
+      padding: 2px 9px;
+    }
+
+    /* ================= Main View Container ================= */
+    .app-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--color-figure-white);
+    }
+
+    .view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    .view.is-active {
+      display: flex;
+    }
+
+    /* ================= Shared Figure-Style Components ================= */
+    .eyebrow {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--color-ink-60);
+    }
+
+    .display-title {
+      font-family: var(--font-display);
+      font-weight: 400;
+      line-height: 1.04;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 44px;
+      padding: 0 20px;
+      border-radius: var(--radius-action);
+      border: 1px solid var(--color-figure-black);
+      background: transparent;
+      color: var(--color-figure-black);
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0;
+      transition: background var(--transition), color var(--transition), border-color var(--transition);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      background: var(--color-figure-black);
+      color: var(--color-figure-white);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+    }
+
+    .action-btn--solid {
+      background: var(--color-figure-black);
+      color: var(--color-figure-white);
+      border-radius: var(--radius-pill);
+      padding: 0 24px;
+    }
+
+    .action-btn--solid:hover:not(:disabled) {
+      background: var(--color-grey-alt-2);
+      border-color: var(--color-grey-alt-2);
+      color: var(--color-white);
+    }
+
+    .action-btn--light {
+      border-color: var(--color-white);
+      color: var(--color-white);
+      background: transparent;
+    }
+
+    .action-btn--light:hover:not(:disabled) {
+      background: var(--color-white);
+      color: var(--color-figure-black);
+    }
+
+    .action-arrow {
+      font-family: var(--font-display);
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--color-figure-black);
+      padding: 4px 10px;
+      border: 1px solid var(--color-ink-20);
+      border-radius: 999px;
+      background: var(--color-white);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--color-ink-40);
+      flex-shrink: 0;
+    }
+
+    .status-dot--online { background: var(--color-success); }
+    .status-dot--active { background: var(--color-accent); }
+    .status-dot--warn { background: var(--color-error); }
+    .status-dot--dark { background: var(--color-figure-black); }
+
+    /* ================= View 01: Robots Fleet & Hardware Spec ================= */
+    .fleet-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      min-height: 680px;
+    }
+
+    .fleet-list-pane {
+      padding: 36px 40px;
+      border-right: 1px solid var(--color-ink-12);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+    }
+
+    .pane-head {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pane-head .display-title {
+      font-size: 38px;
+    }
+
+    .pane-desc {
+      margin: 0;
+      font-size: 14px;
+      color: var(--color-ink-60);
+      max-width: 440px;
+    }
+
+    .robot-directory {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--color-ink-20);
+    }
+
+    .robot-row {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--color-ink-20);
+      padding: 20px 14px;
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      align-items: center;
+      gap: 16px;
+      text-align: left;
+      transition: background var(--transition), padding-left var(--transition);
+    }
+
+    .robot-row:hover {
+      background: var(--color-ink-06);
+    }
+
+    .robot-row.is-selected {
+      background: var(--color-white);
+      padding-left: 18px;
+      box-shadow: inset 3px 0 0 var(--color-figure-black);
+    }
+
+    .robot-row__idx {
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: var(--color-ink-40);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .robot-row.is-selected .robot-row__idx {
+      color: var(--color-figure-black);
+    }
+
+    .robot-row__info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .robot-row__title {
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--color-figure-black);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .robot-row__code {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      color: var(--color-ink-60);
+      text-transform: uppercase;
+    }
+
+    .robot-row__sub {
+      font-size: 13px;
+      color: var(--color-ink-60);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .fleet-footnote {
+      font-size: 12px;
+      color: var(--color-ink-60);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 8px;
+    }
+
+    /* Right Spec & Dorsal Box Diagram Pane */
+    .fleet-spec-pane {
+      background: var(--color-white);
+      padding: 36px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .spec-hero {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .spec-hero__unit {
+      font-family: var(--font-display);
+      font-size: 56px;
+      font-weight: 400;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+
+    .hardware-diagram {
+      border-top: 1px solid var(--color-ink-12);
+      border-bottom: 1px solid var(--color-ink-12);
+      padding: 20px 0;
+      display: grid;
+      grid-template-columns: 168px 1fr;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .hardware-svg-wrap {
+      width: 168px;
+      height: 168px;
+      background: var(--color-figure-white);
+      border: 1px solid var(--color-ink-12);
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hardware-caption {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hardware-caption h3 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    .hardware-caption p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--color-ink-60);
+      line-height: 1.55;
+    }
+
+    .spec-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .spec-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--color-ink-20);
+    }
+
+    .spec-row__label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--color-ink-60);
+      white-space: nowrap;
+    }
+
+    .spec-row__value {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 400;
+      color: var(--color-ink-60);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .spec-row__value--strong {
+      color: var(--color-figure-black);
+    }
+
+    .spec-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* ================= View 02: Assign Task & Clarification ================= */
+    .workspace-shell {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: 680px;
+    }
+
+    .context-rail {
+      background: var(--color-white);
+      border-right: 1px solid var(--color-ink-12);
+      padding: 32px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .rail-unit-switch {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .unit-tab {
+      background: transparent;
+      border: 1px solid var(--color-ink-20);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: var(--color-ink-60);
+      transition: all var(--transition);
+    }
+
+    .unit-tab:hover {
+      border-color: var(--color-figure-black);
+      color: var(--color-figure-black);
+    }
+
+    .unit-tab.is-active {
+      background: var(--color-figure-black);
+      border-color: var(--color-figure-black);
+      color: var(--color-figure-white);
+    }
+
+    .rail-specs {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--color-ink-12);
+    }
+
+    .rail-spec {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--color-ink-12);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .rail-spec span:first-child {
+      color: var(--color-ink-60);
+      font-size: 12px;
+    }
+
+    .rail-spec strong {
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .task-canvas {
+      padding: 36px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      overflow-y: auto;
+    }
+
+    .task-canvas__head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--color-ink-20);
+    }
+
+    .task-canvas__head .display-title {
+      font-size: 32px;
+    }
+
+    /* Prompt Composer */
+    .composer-card {
+      background: var(--color-white);
+      border: 1px solid var(--color-ink-20);
+      border-radius: 14px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .composer-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .preset-chip {
+      background: var(--color-figure-white);
+      border: 1px solid var(--color-ink-20);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      color: var(--color-figure-black);
+      transition: all var(--transition);
+    }
+
+    .preset-chip:hover {
+      background: var(--color-figure-black);
+      color: var(--color-figure-white);
+      border-color: var(--color-figure-black);
+    }
+
+    .prompt-input {
+      width: 100%;
+      min-height: 76px;
+      border: 1px solid var(--color-ink-12);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 16px;
+      line-height: 1.5;
+      background: var(--color-figure-white);
+      resize: vertical;
+      transition: border-color var(--transition), background var(--transition);
+    }
+
+    .prompt-input:focus {
+      background: var(--color-white);
+      border-color: var(--color-figure-black);
+    }
+
+    .composer-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+
+    .composer-binding {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--color-ink-60);
+    }
+
+    .composer-binding strong {
+      color: var(--color-figure-black);
+      font-weight: 500;
+    }
+
+    /* Clarification Card (4 Compact Questions) */
+    .clarify-card {
+      background: var(--color-white);
+      border: 1px solid var(--color-figure-black);
+      border-radius: 14px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      animation: fadeSlideIn 0.3s ease-out;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .clarify-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--color-ink-12);
+    }
+
+    .clarify-header h3 {
+      margin: 4px 0 0;
+      font-size: 18px;
+      font-weight: 500;
+    }
+
+    .clarify-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px 24px;
+    }
+
+    .q-block {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .q-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-figure-black);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .q-num {
+      font-family: var(--font-display);
+      font-size: 11px;
+      color: var(--color-ink-40);
+    }
+
+    .q-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .q-opt {
+      background: var(--color-figure-white);
+      border: 1px solid var(--color-ink-20);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 13px;
+      color: var(--color-ink-60);
+      transition: all var(--transition);
+    }
+
+    .q-opt:hover {
+      border-color: var(--color-figure-black);
+      color: var(--color-figure-black);
+    }
+
+    .q-opt.is-selected {
+      background: var(--color-figure-black);
+      border-color: var(--color-figure-black);
+      color: var(--color-figure-white);
+    }
+
+    .clarify-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--color-ink-12);
+      flex-wrap: wrap;
+    }
+
+    .auth-note {
+      font-size: 12px;
+      color: var(--color-ink-60);
+      max-width: 440px;
+      line-height: 1.5;
+    }
+
+    .inline-notice {
+      padding: 14px 18px;
+      border: 1px solid var(--color-ink-20);
+      border-left: 3px solid var(--color-figure-black);
+      background: var(--color-white);
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--color-figure-black);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .inline-notice--gate {
+      border-left-color: var(--color-error);
+      background: #fffafa;
+    }
+
+    /* ================= View 03: Progress, Flash & Dark Execution Mode ================= */
+    .progress-view {
+      padding: 36px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 16px;
+      padding: 48px 16px;
+      max-width: 520px;
+    }
+
+    .empty-state .display-title {
+      font-size: 36px;
+    }
+
+    /* Dark Mode Execution Hero (Figure Homepage Cinema Subtitle Mode) */
+    .exec-hero {
+      position: relative;
+      min-height: 360px;
+      border-radius: 14px;
+      background: var(--color-black);
+      color: var(--color-white);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 32px;
+    }
+
+    .exec-hero__media {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.76;
+    }
+
+    .exec-hero__ambient {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 72% 38%, rgba(246, 246, 239, 0.14), transparent 46%),
+        radial-gradient(circle at 26% 65%, rgba(121, 122, 242, 0.12), transparent 44%),
+        linear-gradient(135deg, #060606 0%, #141414 54%, #090909 100%);
+    }
+
+    .exec-hero__scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.18) 55%, rgba(0, 0, 0, 0.35) 100%);
+      pointer-events: none;
+    }
+
+    .exec-hero__top,
+    .exec-hero__bottom {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .exec-hero__top {
+      align-items: center;
+    }
+
+    .live-tag {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(8px);
+    }
+
+    .exec-hero__copy {
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .exec-hero__title {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 400;
+      line-height: 1.12;
+      text-transform: uppercase;
+      margin: 0;
+    }
+
+    .exec-hero__sub {
+      margin: 0;
+      font-size: 14px;
+      color: var(--color-white-70);
+      line-height: 1.55;
+    }
+
+    .exec-steps-strip {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 24px 0 8px;
+    }
+
+    .exec-step-item {
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+      padding-top: 10px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.52);
+    }
+
+    .exec-step-item.is-done {
+      border-top-color: var(--color-success);
+      color: var(--color-white);
+    }
+
+    .exec-step-item.is-now {
+      border-top-color: var(--color-white);
+      color: var(--color-white);
+    }
+
+    .exec-hero__actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Spec Summary Grid */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--color-ink-20);
+      border-bottom: 1px solid var(--color-ink-20);
+    }
+
+    .summary-cell {
+      padding: 18px 20px 18px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .summary-cell + .summary-cell {
+      padding-left: 20px;
+      border-left: 1px solid var(--color-ink-12);
+    }
+
+    .summary-cell__label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--color-ink-60);
+    }
+
+    .summary-cell__val {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--color-figure-black);
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-cell__sub {
+      font-size: 12px;
+      color: var(--color-ink-60);
+    }
+
+    /* Timeline & Flash Card */
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    .timeline-list {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--color-ink-20);
+    }
+
+    .tl-row {
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      gap: 14px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--color-ink-20);
+      align-items: start;
+    }
+
+    .tl-num {
+      font-family: var(--font-display);
+      font-size: 18px;
+      color: var(--color-ink-40);
+    }
+
+    .tl-row.is-done .tl-num,
+    .tl-row.is-current .tl-num {
+      color: var(--color-figure-black);
+    }
+
+    .tl-title {
+      font-size: 16px;
+      font-weight: 500;
+      margin: 0 0 4px;
+    }
+
+    .tl-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--color-ink-60);
+      line-height: 1.5;
+    }
+
+    .flash-meter {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .flash-track {
+      height: 4px;
+      background: var(--color-ink-12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .flash-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--color-figure-black);
+      transition: width 0.2s linear;
+    }
+
+    .flash-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: var(--color-ink-60);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Right Confirmed Params Card */
+    .params-card {
+      background: var(--color-white);
+      border: 1px solid var(--color-ink-12);
+      border-radius: 14px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .params-card__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--color-ink-12);
+    }
+
+    .params-card__head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .param-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--color-ink-12);
+      font-size: 13px;
+    }
+
+    .param-line:last-of-type {
+      border-bottom: none;
+    }
+
+    .param-line span {
+      color: var(--color-ink-60);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .param-line strong {
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .text-link {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 12px;
+      color: var(--color-figure-black);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    /* ================= Collapsible Architecture X-Ray Panel ================= */
+    .xray-panel {
+      width: 340px;
+      flex-shrink: 0;
+      background: var(--color-white);
+      border: 1px solid var(--color-ink-12);
+      border-radius: var(--radius-frame);
+      padding: 24px;
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 72px;
+    }
+
+    body[data-xray="open"] .xray-panel {
+      display: flex;
+    }
+
+    .xray-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--color-ink-12);
+    }
+
+    .xray-head h2 {
+      margin: 4px 0 0;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 400;
+    }
+
+    .xray-close {
+      background: none;
+      border: 1px solid var(--color-ink-20);
+      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      color: var(--color-ink-60);
+    }
+
+    .xray-close:hover {
+      border-color: var(--color-figure-black);
+      color: var(--color-figure-black);
+    }
+
+    .xray-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .xray-node {
+      border: 1px solid var(--color-ink-12);
+      border-radius: 10px;
+      padding: 14px;
+      background: var(--color-figure-white);
+      transition: border-color var(--transition), background var(--transition);
+    }
+
+    .xray-node.is-active {
+      border-color: var(--color-figure-black);
+      background: var(--color-white);
+    }
+
+    .xray-node__top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .xray-node__name {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .xray-node__state {
+      font-size: 11px;
+      color: var(--color-ink-60);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .xray-node.is-active .xray-node__state {
+      color: var(--color-figure-black);
+      font-weight: 500;
+    }
+
+    .xray-node__desc {
+      margin: 0;
+      font-size: 12px;
+      color: var(--color-ink-60);
+      line-height: 1.5;
+    }
+
+    .xray-connector {
+      height: 22px;
+      display: flex;
+      align-items: center;
+      padding-left: 20px;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--color-ink-40);
+    }
+
+    .xray-connector::before {
+      content: '';
+      width: 1px;
+      height: 100%;
+      background: var(--color-ink-20);
+    }
+
+    .xray-connector.is-flowing {
+      color: var(--color-figure-black);
+    }
+
+    .xray-connector.is-flowing::before {
+      background: var(--color-figure-black);
+    }
+
+    /* ================= Phone Mode & Narrow Screen Adaptation ================= */
+    body[data-device="phone"] .app-header {
+      padding: 14px 18px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    body[data-device="phone"] .brand-sub,
+    body[data-device="phone"] .header-meta {
+      display: none;
+    }
+
+    body[data-device="phone"] .app-nav {
+      justify-content: space-between;
+      gap: 8px;
+      border-top: 1px solid var(--color-ink-12);
+      padding-top: 10px;
+    }
+
+    body[data-device="phone"] .fleet-grid,
+    body[data-device="phone"] .workspace-shell,
+    body[data-device="phone"] .timeline-grid,
+    body[data-device="phone"] .clarify-grid,
+    body[data-device="phone"] .summary-strip,
+    body[data-device="phone"] .hardware-diagram {
+      grid-template-columns: 1fr;
+    }
+
+    body[data-device="phone"] .fleet-list-pane,
+    body[data-device="phone"] .fleet-spec-pane,
+    body[data-device="phone"] .context-rail,
+    body[data-device="phone"] .task-canvas,
+    body[data-device="phone"] .progress-view {
+      padding: 20px 18px;
+      border-right: none;
+    }
+
+    body[data-device="phone"] .fleet-list-pane,
+    body[data-device="phone"] .context-rail {
+      border-bottom: 1px solid var(--color-ink-12);
+    }
+
+    body[data-device="phone"] .pane-head .display-title,
+    body[data-device="phone"] .task-canvas__head .display-title {
+      font-size: 26px;
+    }
+
+    body[data-device="phone"] .spec-hero__unit {
+      font-size: 38px;
+    }
+
+    body[data-device="phone"] .summary-cell + .summary-cell {
+      padding-left: 0;
+      border-left: none;
+      border-top: 1px solid var(--color-ink-12);
+    }
+
+    body[data-device="phone"] .exec-steps-strip {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    body[data-device="phone"] .hardware-svg-wrap {
+      width: 100%;
+      height: 150px;
+    }
+
+    body[data-device="phone"] .fleet-footnote {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    @media (max-width: 980px) {
+      .stage {
+        padding: 12px;
+        flex-direction: column;
+        align-items: center;
+      }
+      .xray-panel {
+        width: 100%;
+        max-width: 1200px;
+        position: static;
+      }
+      .fleet-grid,
+      .workspace-shell,
+      .timeline-grid {
+        grid-template-columns: 1fr;
+      }
+      .fleet-list-pane,
+      .context-rail {
+        border-right: none;
+        border-bottom: 1px solid var(--color-ink-12);
+      }
+      .summary-strip {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-header {
+        padding: 14px 16px;
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .brand-sub,
+      .header-meta {
+        display: none;
+      }
+      .fleet-list-pane,
+      .fleet-spec-pane,
+      .context-rail,
+      .task-canvas,
+      .progress-view {
+        padding: 20px 16px;
+      }
+      .clarify-grid,
+      .summary-strip,
+      .hardware-diagram {
+        grid-template-columns: 1fr;
+      }
+      .summary-cell + .summary-cell {
+        padding-left: 0;
+        border-left: none;
+        border-top: 1px solid var(--color-ink-12);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body data-device="pad" data-xray="closed">
+  <!-- ================= Top Prototype Director Bar ================= -->
+  <header class="demo-bar" id="demoBar" aria-label="原型演示控制栏">
+    <div class="demo-bar__left">
+      <span class="demo-badge"><span class="demo-badge__dot"></span>模拟演示 · 离线原型</span>
+      <span class="demo-clock">演示时钟<strong id="demoClockLabel">12月4日 14:00</strong></span>
+      <button type="button" class="demo-btn" id="btnAdvance3h">推进 3 小时（至 17:00）</button>
+      <button type="button" class="demo-btn" id="btnNextMorning">跳至次日 09:00</button>
+      <button type="button" class="demo-btn demo-btn--ghost" id="btnReset">重置演示</button>
+    </div>
+    <div class="demo-bar__right">
+      <button type="button" class="demo-btn is-active" id="btnModePad">Pad 横屏</button>
+      <button type="button" class="demo-btn" id="btnModePhone">手机竖屏</button>
+      <button type="button" class="demo-btn" id="btnToggleXray">全链路透视：关</button>
+      <button type="button" class="demo-btn demo-btn--ghost" id="btnHideBar">隐藏控制栏</button>
+    </div>
+  </header>
+
+  <button type="button" class="demo-reopen" id="btnShowBar">展开演示控制栏</button>
+
+  <!-- ================= Main Stage ================= -->
+  <main class="stage">
+    <section class="device-shell" aria-label="机器人管家应用界面">
+      <!-- App Header -->
+      <div class="app-header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <rect x="4" y="4" width="7" height="7" rx="1.5"></rect>
+              <rect x="13" y="4" width="7" height="7" rx="1.5"></rect>
+              <rect x="4" y="13" width="7" height="7" rx="1.5"></rect>
+              <circle cx="16.5" cy="16.5" r="3.5"></circle>
+            </svg>
+          </div>
+          <span class="brand-name">SkillBox</span>
+          <span class="brand-sub">机器人外挂技能管家</span>
+        </div>
+
+        <nav class="app-nav" aria-label="主导航">
+          <button type="button" class="nav-link is-active" data-nav="fleet">
+            <span class="nav-num">01</span>机器人
+          </button>
+          <button type="button" class="nav-link" data-nav="assign">
+            <span class="nav-num">02</span>交代任务
+          </button>
+          <button type="button" class="nav-link" data-nav="progress">
+            <span class="nav-num">03</span>任务进度
+            <span class="nav-dot" id="progressNavDot" aria-hidden="true"></span>
+          </button>
+        </nav>
+
+        <div class="header-meta">
+          <span id="appClockMeta">12月4日 14:00</span>
+          <span class="sim-pill">模拟数据</span>
+        </div>
+      </div>
+
+      <!-- Views -->
+      <div class="app-main">
+        <!-- ========== VIEW 01: 机器人 ========== -->
+        <section class="view is-active" id="view-fleet" aria-label="机器人设备列表">
+          <div class="fleet-grid">
+            <div class="fleet-list-pane">
+              <div>
+                <div class="pane-head">
+                  <span class="eyebrow">01 / FLEET DIRECTORY</span>
+                  <h1 class="display-title">选择要派活的机器人</h1>
+                  <p class="pane-desc">每台机器人背部均已贴附外挂小盒子，选中设备即可用自然语言交代任务，云端自动生成技能并下发至对应盒子。</p>
+                </div>
+
+                <div class="robot-directory" id="robotDirectory" style="margin-top: 28px;"></div>
+              </div>
+
+              <div class="fleet-footnote">
+                <span>4 台设备均通过后装小盒子接入 · 无需改造本体</span>
+                <span id="fleetTaskSummary">当前无进行中任务</span>
+              </div>
+            </div>
+
+            <div class="fleet-spec-pane" id="fleetSpecPane"></div>
+          </div>
+        </section>
+
+        <!-- ========== VIEW 02: 交代任务 ========== -->
+        <section class="view" id="view-assign" aria-label="交代任务与细节确认">
+          <div class="workspace-shell">
+            <aside class="context-rail" id="assignRail"></aside>
+            <div class="task-canvas" id="assignCanvas"></div>
+          </div>
+        </section>
+
+        <!-- ========== VIEW 03: 任务进度 ========== -->
+        <section class="view" id="view-progress" aria-label="任务准备、刷入与执行进度">
+          <div class="progress-view" id="progressView"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ================= Collapsible Architecture X-Ray Panel ================= -->
+    <aside class="xray-panel" id="xrayPanel" aria-label="全链路物理透视栏">
+      <div class="xray-head">
+        <div>
+          <span class="eyebrow">SYSTEM TOPOLOGY</span>
+          <h2>全链路物理透视</h2>
+        </div>
+        <button type="button" class="xray-close" id="btnCloseXray" aria-label="收起全链路透视栏">×</button>
+      </div>
+      <div class="xray-flow" id="xrayFlow"></div>
+    </aside>
+  </main>
+
+  <!-- Hidden File Input for Replacing Execution Footage -->
+  <input type="file" id="footageInput" accept="image/*,video/*" hidden />
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ================= Static Device Catalog =================
+      const ROBOTS = [
+        {
+          id: 'unit-01',
+          code: 'UNIT 01',
+          shortName: '1 号机器人',
+          location: '公司门口 · 前台迎宾区',
+          boxId: 'BOX-A01',
+          boxBattery: '94%',
+          model: '双臂移动服务型 · 既有本体',
+          defaultPrompt: '明天上午 9:00 到 10:00，给我的客人端一杯咖啡',
+          note: '推荐演示对象：公司门口真实端咖啡场景原型'
+        },
+        {
+          id: 'unit-02',
+          code: 'UNIT 02',
+          shortName: '2 号机器人',
+          location: '茶水间 · 咖啡吧台',
+          boxId: 'BOX-A02',
+          boxBattery: '88%',
+          model: '双臂操作型 · 既有本体',
+          defaultPrompt: '明天上午 10:30 到 11:00，整理茶水间杯具并补充饮用水',
+          note: '可用于验证准备期间切换设备，原 1 号任务不受影响'
+        },
+        {
+          id: 'unit-03',
+          code: 'UNIT 03',
+          shortName: '3 号机器人',
+          location: '一号会议室 · 外廊',
+          boxId: 'BOX-A03',
+          boxBattery: '91%',
+          model: '迎宾递送型 · 既有本体',
+          defaultPrompt: '明天下午 14:00 到 15:00，为会议室访客递送矿泉水与资料',
+          note: '已贴附外挂小盒子，待命状态'
+        },
+        {
+          id: 'unit-04',
+          code: 'UNIT 04',
+          shortName: '4 号机器人',
+          location: '产品展厅 · 体验区',
+          boxId: 'BOX-A04',
+          boxBattery: '82%',
+          model: '巡检导览型 · 既有本体',
+          defaultPrompt: '明天上午 9:30 到 11:30，在展厅入口迎接来宾并引导参观',
+          note: '已贴附外挂小盒子，待命状态'
+        }
+      ];
+
+      const QUESTIONS = [
+        {
+          key: 'cup',
+          num: '01',
+          label: '咖啡杯型',
+          options: ['陶瓷杯（配托盘）', '外带纸杯（带杯套）', '双层玻璃杯']
+        },
+        {
+          key: 'latteArt',
+          num: '02',
+          label: '是否需要拉花',
+          options: ['需要标准拉花', '不需要，直接出品']
+        },
+        {
+          key: 'precision',
+          num: '03',
+          label: '动作稳妥度',
+          options: ['防洒优先 · 慢走稳端', '均衡速度与平稳']
+        },
+        {
+          key: 'temperature',
+          num: '04',
+          label: '咖啡温度要求',
+          options: ['热饮 65℃ 现做即端', '温饮 50℃ 适口', '冰美式去冰']
+        }
+      ];
+
+      const CLOCK_PHASES = [
+        { phase: 0, date: '12月4日', time: '14:00', full: '12月4日 14:00', isNextDay: false },
+        { phase: 1, date: '12月4日', time: '17:00', full: '12月4日 17:00', isNextDay: false },
+        { phase: 2, date: '12月5日', time: '09:00', full: '12月5日 09:00', isNextDay: true }
+      ];
+
+      // ================= Single Source of Truth =================
+      const state = {
+        activeView: 'fleet',       // 'fleet' | 'assign' | 'progress'
+        selectedRobotId: 'unit-01',
+        clockPhase: 0,             // 0: 12/04 14:00, 1: 12/04 17:00, 2: 12/05 09:00
+        deviceMode: 'pad',         // 'pad' | 'phone'
+        xrayOpen: false,
+        barHidden: false,
+        draftPrompts: {
+          'unit-01': '',
+          'unit-02': '',
+          'unit-03': '',
+          'unit-04': ''
+        },
+        tasksByRobotId: {},        // robotId -> Task | undefined
+        editingParamsRobotId: null,
+        customFootage: null,       // { url, type: 'image' | 'video', name }
+        flashTimerId: null
+      };
+
+      // ================= Helpers =================
+      function getRobot(id) {
+        return ROBOTS.find((r) => r.id === id) || ROBOTS[0];
+      }
+
+      function getCurrentRobot() {
+        return getRobot(state.selectedRobotId);
+      }
+
+      function getClock() {
+        return CLOCK_PHASES[state.clockPhase];
+      }
+
+      function getServiceWindowLabel() {
+        const prefix = getClock().isNextDay ? '今日（12月5日）' : '明天（12月5日）';
+        return `${prefix} 09:00–10:00`;
+      }
+
+      function getServiceDateShort() {
+        return getClock().isNextDay ? '12月5日 09:00–10:00' : '明天 · 12月5日 09:00–10:00';
+      }
+
+      function getTask(robotId) {
+        return state.tasksByRobotId[robotId] || null;
+      }
+
+      function getTaskTitle(task) {
+        if (!task) return '定时任务';
+        return task.prompt.includes('咖啡') ? '定时端咖啡任务' : '定时服务任务';
+      }
+
+      function getStatusMeta(task) {
+        if (!task) {
+          return { text: '盒子在线 · 待命', dot: 'online', short: '待命' };
+        }
+        switch (task.status) {
+          case 'clarifying':
+            return { text: '待补充任务细节', dot: 'warn', short: '待补充细节' };
+          case 'preparing':
+            return { text: '云端自动训练中（约 3 小时）', dot: 'active', short: '云端训练中' };
+          case 'flashing':
+            return { text: `正在刷入 ${task.boxId}（${task.flashProgress}%）`, dot: 'active', short: '刷入盒子中' };
+          case 'ready':
+            return { text: '盒子已就绪 · 等待 12月5日 09:00', dot: 'online', short: '已刷入待命' };
+          case 'executing':
+            return { text: task.prompt.includes('咖啡') ? '正在为客人端咖啡' : '正在按计划执行', dot: 'online', short: '执行中' };
+          case 'completed':
+            return { text: '本时段服务已完成', dot: 'dark', short: '已完成' };
+          default:
+            return { text: '待命', dot: 'online', short: '待命' };
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // ================= State Transitions =================
+      function selectRobot(robotId, targetView) {
+        state.selectedRobotId = robotId;
+        state.editingParamsRobotId = null;
+        if (targetView) {
+          state.activeView = targetView;
+        }
+        render();
+      }
+
+      function setView(viewName) {
+        state.activeView = viewName;
+        render();
+      }
+
+      function startTaskForCurrentRobot() {
+        const robot = getCurrentRobot();
+        const existing = getTask(robot.id);
+        const inputEl = document.getElementById('promptInput');
+        const rawText = (inputEl ? inputEl.value : state.draftPrompts[robot.id] || '').trim();
+        const promptText = rawText || robot.defaultPrompt;
+        state.draftPrompts[robot.id] = promptText;
+
+        // Prevent duplicate task creation: bind or update single task per robot
+        if (existing) {
+          existing.prompt = promptText;
+          if (existing.status !== 'clarifying') {
+            state.activeView = 'progress';
+          }
+          render();
+          return;
+        }
+
+        state.tasksByRobotId[robot.id] = {
+          id: `TASK-${robot.code.replace(/\s+/g, '')}`,
+          robotId: robot.id,
+          robotCode: robot.code,
+          robotName: robot.shortName,
+          location: robot.location,
+          boxId: robot.boxId,
+          prompt: promptText,
+          createdAt: getClock().full,
+          serviceDate: '12月5日',
+          serviceWindow: '09:00–10:00',
+          status: 'clarifying', // clarifying -> preparing -> flashing -> ready -> executing -> completed
+          params: {
+            cup: QUESTIONS[0].options[0],
+            latteArt: QUESTIONS[1].options[0],
+            precision: QUESTIONS[2].options[0],
+            temperature: QUESTIONS[3].options[0]
+          },
+          flashProgress: 0,
+          flashedAt: null,
+          gateNotice: null
+        };
+        render();
+      }
+
+      function updateTaskParam(robotId, key, value) {
+        const task = getTask(robotId);
+        if (!task) return;
+        task.params[key] = value;
+        render();
+      }
+
+      function confirmDetailsAndPrepare(robotId) {
+        const task = getTask(robotId);
+        if (!task) return;
+        task.status = 'preparing';
+        task.gateNotice = null;
+        state.editingParamsRobotId = null;
+
+        // If clock was already pushed past 17:00 before confirming, keep gate honest:
+        // do not silently mark executed; inform user to run flash or advance 3h.
+        if (state.clockPhase >= 1) {
+          task.gateNotice = '细节已确认，云端现已启动训练。请点击上方「推进 3 小时」完成技能自动刷入背部小盒子。';
+        }
+        state.activeView = 'progress';
+        render();
+      }
+
+      function runFlashSequence(task, onDone) {
+        if (state.flashTimerId) {
+          clearInterval(state.flashTimerId);
+          state.flashTimerId = null;
+        }
+        task.status = 'flashing';
+        task.flashProgress = 12;
+        task.gateNotice = null;
+        render();
+
+        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReduced) {
+          task.flashProgress = 100;
+          task.status = 'ready';
+          task.flashedAt = getClock().full;
+          if (onDone) onDone();
+          render();
+          return;
+        }
+
+        state.flashTimerId = setInterval(() => {
+          task.flashProgress = Math.min(100, task.flashProgress + 22);
+          if (task.flashProgress >= 100) {
+            clearInterval(state.flashTimerId);
+            state.flashTimerId = null;
+            task.status = 'ready';
+            task.flashedAt = getClock().full;
+            if (onDone) onDone();
+          }
+          render();
+        }, 260);
+      }
+
+      function advanceClockTo3Hours() {
+        state.clockPhase = 1;
+        Object.values(state.tasksByRobotId).forEach((task) => {
+          if (!task) return;
+          if (task.status === 'clarifying') {
+            task.gateNotice = '演示时钟已推进至 12月4日 17:00，但因任务细节尚未确认，云端未启动训练，也不会向背部小盒子下发技能。';
+          } else if (task.status === 'preparing') {
+            runFlashSequence(task);
+          } else if (task.status === 'executing' || task.status === 'completed') {
+            // Rewinding clock back from next day 09:00 to 17:00 restores ready state
+            task.status = 'ready';
+            task.gateNotice = null;
+          }
+        });
+        render();
+      }
+
+      function advanceClockToNextMorning() {
+        state.clockPhase = 2;
+        Object.values(state.tasksByRobotId).forEach((task) => {
+          if (!task) return;
+          if (task.status === 'ready') {
+            task.status = 'executing';
+            task.gateNotice = null;
+          } else if (task.status === 'clarifying') {
+            task.gateNotice = '已到服务窗口（12月5日 09:00），但任务细节尚未确认、云端未生成技能，机器人不会执行。';
+          } else if (task.status === 'preparing' || task.status === 'flashing') {
+            task.gateNotice = `已到服务窗口（12月5日 09:00），但技能尚未完成刷入 ${task.boxId}，为保证安全机器人不会执行。请先点击「推进 3 小时」完成下发。`;
+          }
+        });
+        const currentTask = getTask(state.selectedRobotId);
+        if (currentTask && currentTask.status === 'executing') {
+          state.activeView = 'progress';
+        }
+        render();
+      }
+
+      function completeExecution(robotId) {
+        const task = getTask(robotId);
+        if (!task || task.status !== 'executing') return;
+        task.status = 'completed';
+        render();
+      }
+
+      function resetDemo() {
+        if (state.flashTimerId) {
+          clearInterval(state.flashTimerId);
+          state.flashTimerId = null;
+        }
+        if (state.customFootage && state.customFootage.url) {
+          URL.revokeObjectURL(state.customFootage.url);
+        }
+        state.activeView = 'fleet';
+        state.selectedRobotId = 'unit-01';
+        state.clockPhase = 0;
+        state.tasksByRobotId = {};
+        state.editingParamsRobotId = null;
+        state.customFootage = null;
+        ROBOTS.forEach((r) => {
+          state.draftPrompts[r.id] = '';
+        });
+        render();
+      }
+
+      // ================= SVG Hardware Diagram =================
+      function renderHardwareSvg(robot, task) {
+        const isFlashing = task && task.status === 'flashing';
+        const isReadyOrExec = task && (task.status === 'ready' || task.status === 'executing' || task.status === 'completed');
+        const ledColor = isFlashing ? '#797af2' : isReadyOrExec ? '#49d219' : '#0c0c0c';
+        const pulseOpacity = isFlashing ? '0.55' : isReadyOrExec ? '0.3' : '0';
+
+        return `
+          <svg width="144" height="144" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escapeHtml(robot.shortName)}背部贴附小盒子示意图">
+            <!-- Subtle engineering grid lines -->
+            <line x1="80" y1="12" x2="80" y2="148" stroke="rgba(12,12,12,0.08)" stroke-dasharray="3 3"/>
+            <line x1="16" y1="80" x2="144" y2="80" stroke="rgba(12,12,12,0.08)" stroke-dasharray="3 3"/>
+
+            <!-- Humanoid Robot Back Silhouette -->
+            <circle cx="80" cy="34" r="14" stroke="#0c0c0c" stroke-width="1.3" fill="#ffffff"/>
+            <path d="M52 58 C52 51 58 48 66 48 H94 C102 48 108 51 108 58 L113 108 C113 114 109 118 103 118 H57 C51 118 47 114 47 108 L52 58 Z" stroke="#0c0c0c" stroke-width="1.3" fill="#ffffff"/>
+            <path d="M47 64 L34 98" stroke="#0c0c0c" stroke-width="1.3" stroke-linecap="round"/>
+            <path d="M113 64 L126 98" stroke="#0c0c0c" stroke-width="1.3" stroke-linecap="round"/>
+            <path d="M66 118 L63 144" stroke="#0c0c0c" stroke-width="1.3" stroke-linecap="round"/>
+            <path d="M94 118 L97 144" stroke="#0c0c0c" stroke-width="1.3" stroke-linecap="round"/>
+
+            <!-- Wireless signal arcs when flashing / ready -->
+            <circle cx="80" cy="77" r="26" stroke="${ledColor}" stroke-width="1" stroke-dasharray="4 4" opacity="${pulseOpacity}"/>
+            <circle cx="80" cy="77" r="35" stroke="${ledColor}" stroke-width="0.8" stroke-dasharray="2 4" opacity="${pulseOpacity}"/>
+
+            <!-- Attached Dorsal SkillBox -->
+            <rect x="65" y="64" width="30" height="26" rx="6" fill="#0c0c0c"/>
+            <rect x="68" y="67" width="24" height="20" rx="4" stroke="rgba(246,246,239,0.28)" stroke-width="0.9"/>
+            <circle cx="80" cy="77" r="3.4" fill="${ledColor}"/>
+
+            <!-- Callout Leader Line -->
+            <path d="M95 72 L116 54 H146" stroke="#0c0c0c" stroke-width="1"/>
+            <text x="145" y="49" text-anchor="end" font-family="Space Grotesk, sans-serif" font-size="9" fill="#0c0c0c">${escapeHtml(robot.boxId)}</text>
+          </svg>
+        `;
+      }
+
+      // ================= Renderers =================
+      function renderChrome() {
+        const clock = getClock();
+        document.getElementById('demoClockLabel').textContent = clock.full;
+        document.getElementById('appClockMeta').textContent = clock.full;
+
+        document.body.dataset.device = state.deviceMode;
+        document.body.dataset.xray = state.xrayOpen ? 'open' : 'closed';
+
+        document.getElementById('btnModePad').classList.toggle('is-active', state.deviceMode === 'pad');
+        document.getElementById('btnModePhone').classList.toggle('is-active', state.deviceMode === 'phone');
+
+        const btnXray = document.getElementById('btnToggleXray');
+        btnXray.textContent = state.xrayOpen ? '全链路透视：开' : '全链路透视：关';
+        btnXray.classList.toggle('is-active', state.xrayOpen);
+
+        document.getElementById('btnAdvance3h').classList.toggle('is-active', state.clockPhase === 1);
+        document.getElementById('btnNextMorning').classList.toggle('is-active', state.clockPhase === 2);
+
+        document.getElementById('demoBar').classList.toggle('is-hidden', state.barHidden);
+        document.getElementById('btnShowBar').classList.toggle('is-visible', state.barHidden);
+
+        // Nav states
+        document.querySelectorAll('.nav-link').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.nav === state.activeView);
+        });
+        document.querySelectorAll('.view').forEach((sec) => {
+          sec.classList.toggle('is-active', sec.id === `view-${state.activeView}`);
+        });
+
+        const hasAnyTask = Object.keys(state.tasksByRobotId).length > 0;
+        document.getElementById('progressNavDot').classList.toggle('is-visible', hasAnyTask);
+      }
+
+      function renderFleetView() {
+        const dirEl = document.getElementById('robotDirectory');
+        const activeCount = Object.values(state.tasksByRobotId).filter(Boolean).length;
+        document.getElementById('fleetTaskSummary').textContent =
+          activeCount > 0 ? `已有 ${activeCount} 台机器人绑定任务` : '当前无进行中任务';
+
+        dirEl.innerHTML = ROBOTS.map((robot, idx) => {
+          const task = getTask(robot.id);
+          const meta = getStatusMeta(task);
+          const isSelected = robot.id === state.selectedRobotId;
+          const numStr = String(idx + 1).padStart(2, '0');
+          return `
+            <button type="button" class="robot-row ${isSelected ? 'is-selected' : ''}" data-select-robot="${robot.id}">
+              <span class="robot-row__idx">${numStr}</span>
+              <span class="robot-row__info">
+                <span class="robot-row__title">
+                  ${escapeHtml(robot.shortName)}
+                  <span class="robot-row__code">${escapeHtml(robot.boxId)}</span>
+                </span>
+                <span class="robot-row__sub">${escapeHtml(robot.location)}${task ? ` · ${escapeHtml(task.prompt)}` : ''}</span>
+              </span>
+              <span class="status-chip">
+                <span class="status-dot status-dot--${meta.dot}"></span>
+                ${escapeHtml(meta.short)}
+              </span>
+            </button>
+          `;
+        }).join('');
+
+        // Right Spec Pane
+        const robot = getCurrentRobot();
+        const task = getTask(robot.id);
+        const meta = getStatusMeta(task);
+        const specEl = document.getElementById('fleetSpecPane');
+
+        specEl.innerHTML = `
+          <div>
+            <div class="spec-hero">
+              <div>
+                <span class="eyebrow">SELECTED ROBOT / ${escapeHtml(robot.location)}</span>
+                <div class="spec-hero__unit">${escapeHtml(robot.code)}</div>
+              </div>
+              <span class="status-chip">
+                <span class="status-dot status-dot--${meta.dot}"></span>
+                ${escapeHtml(meta.text)}
+              </span>
+            </div>
+
+            <div class="hardware-diagram" style="margin-top: 24px;">
+              <div class="hardware-svg-wrap">
+                ${renderHardwareSvg(robot, task)}
+              </div>
+              <div class="hardware-caption">
+                <span class="eyebrow">DORSAL SKILLBOX · 后装即用</span>
+                <h3>外挂小盒子已贴附于背部（${escapeHtml(robot.boxId)}）</h3>
+                <p>无需改造机器人原有本体。云端生成专属技能后，将自动刷入这颗低算力小盒子，由盒子按约定时间直接控制机器人执行任务。</p>
+              </div>
+            </div>
+
+            <div class="spec-list">
+              <div class="spec-row">
+                <span class="spec-row__label">所属位置</span>
+                <span class="spec-row__value spec-row__value--strong">${escapeHtml(robot.location.split(' · ')[0])}</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-row__label">背部小盒子电量</span>
+                <span class="spec-row__value">${escapeHtml(robot.boxBattery)}</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-row__label">当前绑定任务</span>
+                <span class="spec-row__value">${task ? escapeHtml(meta.short) : '空闲待命'}</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-row__label">约定服务窗口</span>
+                <span class="spec-row__value">${task ? escapeHtml(getServiceDateShort()) : '—'}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="spec-actions">
+            <span style="font-size: 12px; color: var(--color-ink-60);">${escapeHtml(robot.note)}</span>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              ${task ? `<button type="button" class="action-btn" data-go-view="progress">查看任务进度 <span class="action-arrow">↗</span></button>` : ''}
+              <button type="button" class="action-btn action-btn--solid" data-go-view="assign">
+                ${task ? `管理 ${escapeHtml(robot.shortName)} 任务` : `给 ${escapeHtml(robot.shortName)} 交代任务`}
+                <span class="action-arrow">↗</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAssignView() {
+        const robot = getCurrentRobot();
+        const task = getTask(robot.id);
+        const meta = getStatusMeta(task);
+        const railEl = document.getElementById('assignRail');
+        const canvasEl = document.getElementById('assignCanvas');
+
+        railEl.innerHTML = `
+          <div>
+            <span class="eyebrow">TARGET HARDWARE</span>
+            <div style="font-family: var(--font-display); font-size: 40px; line-height: 1.05; margin-top: 6px;">${escapeHtml(robot.code)}</div>
+            <div style="font-size: 14px; color: var(--color-ink-60); margin-top: 4px;">${escapeHtml(robot.location)}</div>
+
+            <div class="rail-unit-switch" aria-label="快速切换机器人">
+              ${ROBOTS.map((r) => `
+                <button type="button" class="unit-tab ${r.id === robot.id ? 'is-active' : ''}" data-select-robot="${r.id}">
+                  ${escapeHtml(r.shortName.replace('机器人', ''))}${getTask(r.id) ? ' · 有任务' : ''}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="rail-specs" style="margin-top: 22px;">
+              <div class="rail-spec">
+                <span>外挂小盒子</span>
+                <strong>${escapeHtml(robot.boxId)} · 已贴附</strong>
+              </div>
+              <div class="rail-spec">
+                <span>盒子电量</span>
+                <strong>${escapeHtml(robot.boxBattery)}</strong>
+              </div>
+              <div class="rail-spec">
+                <span>当前状态</span>
+                <strong>${escapeHtml(meta.short)}</strong>
+              </div>
+              <div class="rail-spec">
+                <span>本体型号</span>
+                <strong>${escapeHtml(robot.model.split(' · ')[0])}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size: 12px; color: var(--color-ink-60); line-height: 1.6;">
+            切换其他机器人不会清除当前设备的任务进度与已选细节。
+          </div>
+        `;
+
+        const currentInputVal = task ? task.prompt : (state.draftPrompts[robot.id] || '');
+        const isLocked = task && task.status !== 'clarifying';
+
+        canvasEl.innerHTML = `
+          <div class="task-canvas__head">
+            <div>
+              <span class="eyebrow">02 / ASSIGN TASK · ${escapeHtml(robot.code)}</span>
+              <h1 class="display-title">告诉 ${escapeHtml(robot.shortName)} 想让它干什么</h1>
+            </div>
+            <span class="status-chip">
+              <span class="status-dot status-dot--${meta.dot}"></span>
+              ${escapeHtml(meta.text)}
+            </span>
+          </div>
+
+          ${task && task.gateNotice ? `
+            <div class="inline-notice inline-notice--gate">
+              <span>${escapeHtml(task.gateNotice)}</span>
+            </div>
+          ` : ''}
+
+          <div class="composer-card">
+            <div class="composer-label-row">
+              <span class="eyebrow">任务指令（自然语言）</span>
+              ${!isLocked ? `
+                <button type="button" class="preset-chip" id="btnFillPreset">
+                  一键填入示例：“${escapeHtml(robot.defaultPrompt)}”
+                </button>
+              ` : `<span style="font-size: 12px; color: var(--color-ink-60);">任务已进入云端流程，指令已锁定</span>`}
+            </div>
+
+            <textarea
+              id="promptInput"
+              class="prompt-input"
+              placeholder="例如：明天上午 9:00 到 10:00，给我的客人端一杯咖啡"
+              ${isLocked ? 'readonly' : ''}
+            >${escapeHtml(currentInputVal)}</textarea>
+
+            <div class="composer-meta">
+              <div class="composer-binding">
+                <span>目标设备：<strong>${escapeHtml(robot.shortName)}（${escapeHtml(robot.boxId)}）</strong></span>
+                <span>服务时段：<strong>${escapeHtml(getServiceWindowLabel())}</strong></span>
+              </div>
+              ${!task ? `
+                <button type="button" class="action-btn action-btn--solid" id="btnStartTask">
+                  开始准备 <span class="action-arrow">↗</span>
+                </button>
+              ` : task.status === 'clarifying' ? `
+                <button type="button" class="action-btn" id="btnStartTask">
+                  更新指令描述 <span class="action-arrow">↗</span>
+                </button>
+              ` : `
+                <button type="button" class="action-btn" data-go-view="progress">
+                  前往任务进度 <span class="action-arrow">↗</span>
+                </button>
+              `}
+            </div>
+          </div>
+
+          ${task && task.status === 'clarifying' ? renderClarifyCard(task) : ''}
+
+          ${task && task.status !== 'clarifying' ? `
+            <div class="inline-notice">
+              <div>
+                <strong>${escapeHtml(robot.shortName)} 已接单，云端正在按你的要求处理。</strong>
+                <div style="font-size: 12px; color: var(--color-ink-60); margin-top: 4px;">
+                  已确认细节：${escapeHtml(task.params.cup)} · ${escapeHtml(task.params.latteArt)} · ${escapeHtml(task.params.precision)} · ${escapeHtml(task.params.temperature)}
+                </div>
+              </div>
+              <button type="button" class="action-btn action-btn--solid" data-go-view="progress">
+                查看准备与刷入进度 <span class="action-arrow">↗</span>
+              </button>
+            </div>
+          ` : ''}
+        `;
+      }
+
+      function renderClarifyCard(task) {
+        return `
+          <div class="clarify-card" id="clarifyCard">
+            <div class="clarify-header">
+              <div>
+                <span class="eyebrow">CLOUD SKILL CLARIFICATION · 云端自动反问</span>
+                <h3>已收到指令，正在为 ${escapeHtml(task.robotName)} 生成专属技能流，请确认 4 项现场细节</h3>
+              </div>
+              <span class="status-chip"><span class="status-dot status-dot--active"></span>待确认</span>
+            </div>
+
+            <div class="clarify-grid">
+              ${QUESTIONS.map((q) => `
+                <div class="q-block">
+                  <div class="q-title"><span class="q-num">${q.num}</span>${escapeHtml(q.label)}</div>
+                  <div class="q-options">
+                    ${q.options.map((opt) => `
+                      <button
+                        type="button"
+                        class="q-opt ${task.params[q.key] === opt ? 'is-selected' : ''}"
+                        data-param-robot="${task.robotId}"
+                        data-param-key="${q.key}"
+                        data-param-val="${escapeHtml(opt)}"
+                      >${escapeHtml(opt)}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="clarify-footer">
+              <div class="auth-note">
+                点击确认即授权云端在后台自动训练与学习（预计耗时约 <strong>3 小时</strong>），生成完毕后<strong>自动刷入 ${escapeHtml(task.robotName)} 背部小盒子（${escapeHtml(task.boxId)}）</strong>。期间你可以切去查看其他机器人或直接离开。
+              </div>
+              <button type="button" class="action-btn action-btn--solid" data-confirm-details="${task.robotId}">
+                确认细节，开始自动准备 <span class="action-arrow">↗</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderProgressView() {
+        const robot = getCurrentRobot();
+        const task = getTask(robot.id);
+        const container = document.getElementById('progressView');
+
+        if (!task) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <span class="eyebrow">03 / TASK PROGRESS · ${escapeHtml(robot.code)}</span>
+              <h1 class="display-title">${escapeHtml(robot.shortName)} 暂无进行中任务</h1>
+              <p class="pane-desc">外挂小盒子（${escapeHtml(robot.boxId)}）当前处于待命状态。先去给它交代一项定时任务，云端会自动生成技能并刷入小盒子。</p>
+              <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px;">
+                <button type="button" class="action-btn action-btn--solid" data-go-view="assign">
+                  给 ${escapeHtml(robot.shortName)} 交代任务 <span class="action-arrow">↗</span>
+                </button>
+                ${Object.values(state.tasksByRobotId).filter(Boolean).map((other) => `
+                  <button type="button" class="action-btn" data-select-robot="${other.robotId}" data-jump-progress="1">
+                    切回有任务的 ${escapeHtml(other.robotName)} <span class="action-arrow">↗</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        const meta = getStatusMeta(task);
+        const isEditing = state.editingParamsRobotId === task.robotId;
+
+        const step1State = task.status === 'clarifying' ? 'is-current' : 'is-done';
+        const step2State = task.status === 'preparing' ? 'is-current' : (task.status === 'clarifying' ? '' : 'is-done');
+        const step3State = task.status === 'flashing' ? 'is-current' : ((task.status === 'ready' || task.status === 'executing' || task.status === 'completed') ? 'is-done' : '');
+        const step4State = task.status === 'executing' ? 'is-current' : (task.status === 'completed' ? 'is-done' : '');
+
+        const showDarkExecHero = task.status === 'executing' || task.status === 'completed';
+
+        container.innerHTML = `
+          <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;">
+            <div>
+              <span class="eyebrow">03 / TASK PROGRESS · ${escapeHtml(task.robotCode)} · ${escapeHtml(task.boxId)}</span>
+              <h1 class="display-title" style="font-size: 32px; margin-top: 4px;">${escapeHtml(task.robotName)} · ${escapeHtml(getTaskTitle(task))}</h1>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <div class="rail-unit-switch" style="margin-top: 0;">
+                ${ROBOTS.map((r) => `
+                  <button type="button" class="unit-tab ${r.id === robot.id ? 'is-active' : ''}" data-select-robot="${r.id}">
+                    ${escapeHtml(r.shortName.replace('机器人', ''))}${getTask(r.id) ? ' · 有任务' : ''}
+                  </button>
+                `).join('')}
+              </div>
+              <span class="status-chip">
+                <span class="status-dot status-dot--${meta.dot}"></span>
+                ${escapeHtml(meta.text)}
+              </span>
+            </div>
+          </div>
+
+          ${task.gateNotice ? `
+            <div class="inline-notice inline-notice--gate">
+              <span>${escapeHtml(task.gateNotice)}</span>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                ${task.status === 'clarifying' ? `<button type="button" class="action-btn" data-go-view="assign">去确认 4 项细节 <span class="action-arrow">↗</span></button>` : ''}
+                ${task.status === 'preparing' ? `<button type="button" class="action-btn" id="btnInlineAdvance3h">推进 3 小时并刷入盒子 <span class="action-arrow">↗</span></button>` : ''}
+              </div>
+            </div>
+          ` : ''}
+
+          ${showDarkExecHero ? renderDarkExecutionHero(task) : ''}
+
+          <!-- Spec Summary Strip (Figure Light Spec Rhythm) -->
+          <div class="summary-strip">
+            <div class="summary-cell">
+              <span class="summary-cell__label">执行设备与小盒子</span>
+              <span class="summary-cell__val">${escapeHtml(task.robotCode)} / ${escapeHtml(task.boxId)}</span>
+              <span class="summary-cell__sub">${escapeHtml(task.location)}</span>
+            </div>
+            <div class="summary-cell">
+              <span class="summary-cell__label">约定服务窗口</span>
+              <span class="summary-cell__val">${escapeHtml(getServiceDateShort())}</span>
+              <span class="summary-cell__sub">接单于 ${escapeHtml(task.createdAt)}</span>
+            </div>
+            <div class="summary-cell">
+              <span class="summary-cell__label">预计准备耗时</span>
+              <span class="summary-cell__val">03H</span>
+              <span class="summary-cell__sub">${task.flashedAt ? `已于 ${escapeHtml(task.flashedAt)} 自动刷入` : '完成后自动刷入背部盒子'}</span>
+            </div>
+            <div class="summary-cell">
+              <span class="summary-cell__label">杯型与出品标准</span>
+              <span class="summary-cell__val">${escapeHtml(task.params.cup.split('（')[0])}</span>
+              <span class="summary-cell__sub">${escapeHtml(task.params.latteArt)} · ${escapeHtml(task.params.temperature.split(' ')[0])}</span>
+            </div>
+          </div>
+
+          <div class="timeline-grid">
+            <!-- Left 4-Stage Pipeline -->
+            <div class="timeline-list">
+              <div class="tl-row ${step1State}">
+                <span class="tl-num">01</span>
+                <div>
+                  <h3 class="tl-title">指令接收与现场细节确认</h3>
+                  <p class="tl-desc">原指令：“${escapeHtml(task.prompt)}”。${task.status === 'clarifying' ? '尚未确认 4 项执行细节，云端暂不启动训练。' : '已确认杯型、拉花、稳妥度与温度，并授权完成后自动下发。'}</p>
+                </div>
+                <span class="status-chip">
+                  <span class="status-dot status-dot--${task.status === 'clarifying' ? 'warn' : 'online'}"></span>
+                  ${task.status === 'clarifying' ? '待补充' : '已完成'}
+                </span>
+              </div>
+
+              <div class="tl-row ${step2State}">
+                <span class="tl-num">02</span>
+                <div>
+                  <h3 class="tl-title">云端自动化技能训练（约 3 小时）</h3>
+                  <p class="tl-desc">
+                    ${task.status === 'clarifying'
+                      ? '等待细节确认后启动。'
+                      : task.status === 'preparing'
+                        ? `OK，任务已收到，云端正在为 ${escapeHtml(task.robotName)} 自动训练专属技能包。你现在可以切去查看其他机器人或离开，无需守在屏幕前。`
+                        : '云端已完成运动轨迹、防洒姿态与端杯策略的专属技能打包。'}
+                  </p>
+                  ${task.status === 'preparing' ? `
+                    <div style="margin-top: 12px;">
+                      <button type="button" class="action-btn" id="btnCardAdvance3h">
+                        演示快进：推进 3 小时至 17:00 <span class="action-arrow">↗</span>
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+                <span class="status-chip">
+                  <span class="status-dot status-dot--${task.status === 'preparing' ? 'active' : (step2State === 'is-done' ? 'online' : '')}"></span>
+                  ${task.status === 'preparing' ? '训练中' : (step2State === 'is-done' ? '已完成' : '未开始')}
+                </span>
+              </div>
+
+              <div class="tl-row ${step3State}">
+                <span class="tl-num">03</span>
+                <div>
+                  <h3 class="tl-title">自动刷入背部小盒子（${escapeHtml(task.boxId)}）</h3>
+                  <p class="tl-desc">
+                    ${task.status === 'flashing'
+                      ? `正在无线刷入 ${escapeHtml(task.robotName)} 背部小盒子并校验指令集……`
+                      : (task.status === 'ready' || task.status === 'executing' || task.status === 'completed')
+                        ? `技能包已安全写入 ${escapeHtml(task.boxId)}（${escapeHtml(task.flashedAt || '12月4日 17:00')}），小盒子离线也可按定时计划接管控制。`
+                        : `训练完成后将自动刷入 ${escapeHtml(task.boxId)}，无需用户再次确认。`}
+                  </p>
+                  ${(task.status === 'flashing' || task.status === 'ready' || task.status === 'executing' || task.status === 'completed') ? `
+                    <div class="flash-meter">
+                      <div class="flash-track"><div class="flash-fill" style="width: ${task.flashProgress}%;"></div></div>
+                      <div class="flash-meta">
+                        <span>CLOUD → ${escapeHtml(task.boxId)}</span>
+                        <span>${task.flashProgress}%</span>
+                      </div>
+                    </div>
+                  ` : ''}
+                  ${task.status === 'ready' ? `
+                    <div style="margin-top: 14px;">
+                      <button type="button" class="action-btn action-btn--solid" id="btnCardNextMorning">
+                        演示快进：跳至 12月5日 09:00 查看执行 <span class="action-arrow">↗</span>
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+                <span class="status-chip">
+                  <span class="status-dot status-dot--${task.status === 'flashing' ? 'active' : (step3State === 'is-done' ? 'online' : '')}"></span>
+                  ${task.status === 'flashing' ? '刷入中' : (step3State === 'is-done' ? '盒子已收到' : '待下发')}
+                </span>
+              </div>
+
+              <div class="tl-row ${step4State}">
+                <span class="tl-num">04</span>
+                <div>
+                  <h3 class="tl-title">次日到点自主执行（12月5日 09:00–10:00）</h3>
+                  <p class="tl-desc">
+                    ${task.status === 'executing'
+                      ? `${escapeHtml(task.robotName)} 正在由 ${escapeHtml(task.boxId)} 控制，按你设定的要求为来访客人端咖啡。`
+                      : task.status === 'completed'
+                        ? '本时段迎宾端咖啡服务已全部完成，机器人返回门口待命。'
+                        : '仅当背部小盒子已收到技能包，且时钟到达 12月5日 09:00 时才会启动执行。'}
+                  </p>
+                </div>
+                <span class="status-chip">
+                  <span class="status-dot status-dot--${task.status === 'executing' ? 'online' : (task.status === 'completed' ? 'dark' : '')}"></span>
+                  ${task.status === 'executing' ? '执行中' : (task.status === 'completed' ? '已完成' : '等待窗口')}
+                </span>
+              </div>
+            </div>
+
+            <!-- Right Confirmed Specs Card -->
+            <div class="params-card">
+              <div class="params-card__head">
+                <h3>已绑定执行要求（实时核对）</h3>
+                ${(task.status === 'clarifying' || task.status === 'preparing' || task.status === 'ready') ? `
+                  <button type="button" class="text-link" id="btnToggleEditParams">${isEditing ? '收起修改' : '修改细节'}</button>
+                ` : ''}
+              </div>
+
+              <div class="param-line"><span>原任务指令</span><strong>${escapeHtml(task.prompt)}</strong></div>
+              <div class="param-line"><span>咖啡杯型</span><strong>${escapeHtml(task.params.cup)}</strong></div>
+              <div class="param-line"><span>是否拉花</span><strong>${escapeHtml(task.params.latteArt)}</strong></div>
+              <div class="param-line"><span>动作稳妥度</span><strong>${escapeHtml(task.params.precision)}</strong></div>
+              <div class="param-line"><span>温度要求</span><strong>${escapeHtml(task.params.temperature)}</strong></div>
+
+              ${isEditing ? `
+                <div style="border-top: 1px solid var(--color-ink-12); padding-top: 14px; display: flex; flex-direction: column; gap: 12px;">
+                  ${QUESTIONS.map((q) => `
+                    <div class="q-block">
+                      <div class="q-title"><span class="q-num">${q.num}</span>${escapeHtml(q.label)}</div>
+                      <div class="q-options">
+                        ${q.options.map((opt) => `
+                          <button
+                            type="button"
+                            class="q-opt ${task.params[q.key] === opt ? 'is-selected' : ''}"
+                            data-param-robot="${task.robotId}"
+                            data-param-key="${q.key}"
+                            data-param-val="${escapeHtml(opt)}"
+                          >${escapeHtml(opt)}</button>
+                        `).join('')}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              <div style="font-size: 12px; color: var(--color-ink-60); padding-top: 6px; border-top: 1px solid var(--color-ink-12);">
+                数据与列表页、任务台实时同源；你现在切去查看 2 号机器人再回来，以上全部设定都会原样保留。
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderDarkExecutionHero(task) {
+        const isDone = task.status === 'completed';
+        let mediaMarkup = `<div class="exec-hero__ambient"></div>`;
+        if (state.customFootage) {
+          if (state.customFootage.type === 'video') {
+            mediaMarkup = `<video class="exec-hero__media" src="${state.customFootage.url}" autoplay loop muted playsinline></video>`;
+          } else {
+            mediaMarkup = `<img class="exec-hero__media" src="${state.customFootage.url}" alt="公司门口机器人端咖啡实拍画面" />`;
+          }
+        }
+
+        return `
+          <div class="exec-hero">
+            ${mediaMarkup}
+            <div class="exec-hero__scrim"></div>
+
+            <div class="exec-hero__top">
+              <span class="live-tag">
+                <span class="status-dot status-dot--${isDone ? 'dark' : 'online'}" style="${isDone ? 'background:#ffffff;' : ''}"></span>
+                ${isDone ? 'SERVICE COMPLETED · 12月5日 10:00' : 'LIVE SIMULATION · 12月5日 09:00 · 模拟场景示意'}
+              </span>
+              <span style="font-family: var(--font-display); font-size: 12px; color: rgba(255,255,255,0.68); letter-spacing: 0.04em;">
+                ${escapeHtml(task.robotCode)} ← ${escapeHtml(task.boxId)} 控制中
+              </span>
+            </div>
+
+            <div class="exec-steps-strip">
+              <div class="exec-step-item is-done">01 识别门口来访客人</div>
+              <div class="exec-step-item is-done">02 接取 ${escapeHtml(task.params.cup.split('（')[0])}</div>
+              <div class="exec-step-item ${isDone ? 'is-done' : 'is-now'}">03 ${escapeHtml(task.params.precision.split(' · ')[0])}行进中</div>
+              <div class="exec-step-item ${isDone ? 'is-done' : ''}">04 送达会客区完成</div>
+            </div>
+
+            <div class="exec-hero__bottom">
+              <div class="exec-hero__copy">
+                <h2 class="exec-hero__title">${escapeHtml(task.robotCode)} · ${isDone ? '已完成定时服务' : (task.prompt.includes('咖啡') ? '正在为客人端咖啡' : '正在执行定时服务')}</h2>
+                <p class="exec-hero__sub">
+                  核对要求：${escapeHtml(task.serviceDate)} ${escapeHtml(task.serviceWindow)} · ${escapeHtml(task.params.cup)} · ${escapeHtml(task.params.latteArt)} · ${escapeHtml(task.params.temperature)}。
+                  ${state.customFootage ? `当前底图：${escapeHtml(state.customFootage.name)}` : '当前为模拟视效占位，支持一键导入公司门口机器人实拍图或视频。'}
+                </p>
+              </div>
+              <div class="exec-hero__actions">
+                <button type="button" class="action-btn action-btn--light" id="btnReplaceFootage">
+                  替换实拍素材 <span class="action-arrow">↗</span>
+                </button>
+                ${!isDone ? `
+                  <button type="button" class="action-btn action-btn--light" data-complete-exec="${task.robotId}">
+                    标记本时段完成 <span class="action-arrow">↗</span>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderXrayPanel() {
+        const robot = getCurrentRobot();
+        const task = getTask(robot.id);
+        const flowEl = document.getElementById('xrayFlow');
+
+        let activeNode = 1; // 1: App/Pad, 2: Cloud, 3: Dorsal Box, 4: Physical Robot
+        let link12 = '等待用户下达任务';
+        let link23 = '技能包待生成';
+        let link34 = '待命监控';
+
+        let n1State = '交互中', n1Desc = `当前选中 ${robot.shortName}，等待用自然语言交代定时任务。`;
+        let n2State = '空闲', n2Desc = '云端大服务器运行自动化技能生成软件，按需拆解任务并训练。';
+        let n3State = '在线待命', n3Desc = `${robot.boxId} 贴附于 ${robot.shortName} 后背，低算力接收技能包。`;
+        let n4State = '待命', n4Desc = `${robot.location}，无需改动机器人本体。`;
+
+        if (task) {
+          if (task.status === 'clarifying') {
+            activeNode = 2;
+            n1State = '已发指令';
+            n1Desc = `已提交：“${task.prompt}”，正在回答云端追问。`;
+            n2State = '交互澄清中';
+            n2Desc = '自动识别出杯型、拉花、稳妥度与温度 4 项不确定细节，向用户弹窗确认。';
+            link12 = '双向澄清细节中';
+          } else if (task.status === 'preparing') {
+            activeNode = 2;
+            n1State = '可自由离开';
+            n1Desc = '用户已确认细节并授权自动下发，可切换查看其他机器人。';
+            n2State = '自动训练中';
+            n2Desc = `正在为 ${task.robotName} 生成「端咖啡」专属技能流（预计约 3 小时）。`;
+            link12 = '参数已锁定同步';
+            link23 = '训练完成后自动下发';
+          } else if (task.status === 'flashing') {
+            activeNode = 3;
+            n1State = '同步通知';
+            n1Desc = `操作端实时显示刷入进度，无需用户再次下发指令。`;
+            n2State = '打包完成';
+            n2Desc = '专属技能包已生成，正在无线推送至目标小盒子。';
+            n3State = `刷入 ${task.flashProgress}%`;
+            n3Desc = `正在写入 ${task.boxId} 闪存并做安全校验。`;
+            link12 = '已完成';
+            link23 = `无线刷入 ${task.boxId}（${task.flashProgress}%）`;
+          } else if (task.status === 'ready') {
+            activeNode = 3;
+            n1State = '已收就绪回执';
+            n1Desc = `已确认 ${task.boxId} 写入完成，当前仅作日程状态展示。`;
+            n2State = '已完成下发';
+            n2Desc = `专属技能包已于 ${task.flashedAt || '12月4日 17:00'} 完成推送并归档。`;
+            n3State = '定时守候';
+            n3Desc = `${task.boxId} 已存妥技能包，等待 12月5日 09:00 自动触发控制。`;
+            n4State = '等待 09:00';
+            link12 = '已完成';
+            link23 = `已写入 ${task.boxId}`;
+            link34 = '等待次日 09:00 触发';
+          } else if (task.status === 'executing' || task.status === 'completed') {
+            activeNode = 4;
+            n1State = '实时回看';
+            n1Desc = task.status === 'completed'
+              ? `本次服务已归档，可随时复查执行结果。`
+              : `操作端实时同步执行节点与选定的出品要求。`;
+            n2State = '准备已完成';
+            n2Desc = '本轮云端训练与下发已结束，执行阶段由小盒子本地接管。';
+            n3State = task.status === 'completed' ? '任务结束' : '接管控制中';
+            n3Desc = `${task.boxId} 本地向机器人输出动作指令流。`;
+            n4State = task.status === 'completed' ? '已完成' : '执行中';
+            n4Desc = `${task.robotName} 正按 ${task.params.cup} / ${task.params.latteArt} 要求服务客人。`;
+            link12 = '已完成';
+            link23 = '已完成';
+            link34 = task.status === 'completed' ? '执行闭环完成' : '盒子实时控制机器人';
+          }
+        }
+
+        const nodes = [
+          { idx: 1, title: '01 操作端（Pad / App）', state: n1State, desc: n1Desc, connector: link12, flow: activeNode >= 2 },
+          { idx: 2, title: '02 云端技能服务器', state: n2State, desc: n2Desc, connector: link23, flow: activeNode >= 3 },
+          { idx: 3, title: `03 背部小盒子 · ${robot.boxId}`, state: n3State, desc: n3Desc, connector: link34, flow: activeNode >= 4 },
+          { idx: 4, title: `04 物理机器人 · ${robot.shortName}`, state: n4State, desc: n4Desc, connector: null, flow: false }
+        ];
+
+        flowEl.innerHTML = nodes.map((n) => `
+          <div class="xray-node ${activeNode === n.idx ? 'is-active' : ''}">
+            <div class="xray-node__top">
+              <span class="xray-node__name">
+                <span class="status-dot ${activeNode === n.idx ? 'status-dot--active' : (activeNode > n.idx ? 'status-dot--online' : '')}"></span>
+                ${escapeHtml(n.title)}
+              </span>
+              <span class="xray-node__state">${escapeHtml(n.state)}</span>
+            </div>
+            <p class="xray-node__desc">${escapeHtml(n.desc)}</p>
+          </div>
+          ${n.connector ? `<div class="xray-connector ${n.flow ? 'is-flowing' : ''}">${escapeHtml(n.connector)}</div>` : ''}
+        `).join('');
+      }
+
+      function render() {
+        renderChrome();
+        renderFleetView();
+        renderAssignView();
+        renderProgressView();
+        renderXrayPanel();
+      }
+
+      // ================= Global Event Delegation =================
+      document.addEventListener('click', (e) => {
+        const navBtn = e.target.closest('[data-nav]');
+        if (navBtn) {
+          setView(navBtn.dataset.nav);
+          return;
+        }
+
+        const goViewBtn = e.target.closest('[data-go-view]');
+        if (goViewBtn) {
+          setView(goViewBtn.dataset.goView);
+          return;
+        }
+
+        const robotBtn = e.target.closest('[data-select-robot]');
+        if (robotBtn) {
+          const jumpProgress = robotBtn.dataset.jumpProgress === '1';
+          selectRobot(robotBtn.dataset.selectRobot, jumpProgress ? 'progress' : null);
+          return;
+        }
+
+        const paramBtn = e.target.closest('[data-param-key]');
+        if (paramBtn) {
+          updateTaskParam(
+            paramBtn.dataset.paramRobot,
+            paramBtn.dataset.paramKey,
+            paramBtn.dataset.paramVal
+          );
+          return;
+        }
+
+        const confirmBtn = e.target.closest('[data-confirm-details]');
+        if (confirmBtn) {
+          confirmDetailsAndPrepare(confirmBtn.dataset.confirmDetails);
+          return;
+        }
+
+        const completeBtn = e.target.closest('[data-complete-exec]');
+        if (completeBtn) {
+          completeExecution(completeBtn.dataset.completeExec);
+          return;
+        }
+
+        const targetId = e.target.closest('button')?.id;
+        if (!targetId) return;
+
+        switch (targetId) {
+          case 'btnModePad':
+            state.deviceMode = 'pad';
+            render();
+            break;
+          case 'btnModePhone':
+            state.deviceMode = 'phone';
+            render();
+            break;
+          case 'btnToggleXray':
+            state.xrayOpen = !state.xrayOpen;
+            render();
+            break;
+          case 'btnCloseXray':
+            state.xrayOpen = false;
+            render();
+            break;
+          case 'btnHideBar':
+            state.barHidden = true;
+            render();
+            break;
+          case 'btnShowBar':
+            state.barHidden = false;
+            render();
+            break;
+          case 'btnAdvance3h':
+          case 'btnCardAdvance3h':
+          case 'btnInlineAdvance3h':
+            advanceClockTo3Hours();
+            break;
+          case 'btnNextMorning':
+          case 'btnCardNextMorning':
+            advanceClockToNextMorning();
+            break;
+          case 'btnReset':
+            resetDemo();
+            break;
+          case 'btnFillPreset': {
+            const robot = getCurrentRobot();
+            state.draftPrompts[robot.id] = robot.defaultPrompt;
+            const inputEl = document.getElementById('promptInput');
+            if (inputEl) {
+              inputEl.value = robot.defaultPrompt;
+              inputEl.focus();
+            }
+            break;
+          }
+          case 'btnStartTask':
+            startTaskForCurrentRobot();
+            break;
+          case 'btnToggleEditParams': {
+            const robot = getCurrentRobot();
+            state.editingParamsRobotId =
+              state.editingParamsRobotId === robot.id ? null : robot.id;
+            render();
+            break;
+          }
+          case 'btnReplaceFootage':
+            document.getElementById('footageInput').click();
+            break;
+        }
+      });
+
+      document.addEventListener('input', (e) => {
+        if (e.target && e.target.id === 'promptInput') {
+          state.draftPrompts[state.selectedRobotId] = e.target.value;
+        }
+      });
+
+      document.getElementById('footageInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (state.customFootage && state.customFootage.url) {
+          URL.revokeObjectURL(state.customFootage.url);
+        }
+        const url = URL.createObjectURL(file);
+        state.customFootage = {
+          url,
+          type: file.type.startsWith('video/') ? 'video' : 'image',
+          name: file.name
+        };
+        e.target.value = '';
+        render();
+      });
+
+      // Initial render
+      render();
+    })();
+  </script>
+</body>
+</html>
