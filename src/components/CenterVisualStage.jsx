@@ -10,7 +10,7 @@ import { isWorkspaceBusy } from '../state/platformStore.js';
 export function computeStageOverlay({ task, demoFrameIndex, practiceFrameIndex }) {
   if (!task) {
     return {
-      imageSrc: '/images/stage-standby.jpg',
+      imageSrc: './images/stage-standby.jpg',
       viewLabel: '待命视角 | 通用机器人工作台',
       isWaterInteractive: false,
       activeStepIndex: -1,
@@ -21,7 +21,7 @@ export function computeStageOverlay({ task, demoFrameIndex, practiceFrameIndex }
 
   if (task.taskId === 'unsupported') {
     return {
-      imageSrc: '/images/stage-standby.jpg',
+      imageSrc: './images/stage-standby.jpg',
       viewLabel: '能力边界 | 暂未接入现场示范',
       isWaterInteractive: false,
       activeStepIndex: -1,
@@ -33,7 +33,7 @@ export function computeStageOverlay({ task, demoFrameIndex, practiceFrameIndex }
   if (task.taskId === 'greet' || task.taskId === 'nod') {
     const taskDef = getTaskById(task.taskId);
     return {
-      imageSrc: taskDef?.imageSrc || '/images/stage-standby.jpg',
+      imageSrc: taskDef?.imageSrc || './images/stage-standby.jpg',
       viewLabel: `示意视角 | ${taskDef?.title || '开箱动作'}`,
       isWaterInteractive: false,
       activeStepIndex:
@@ -101,7 +101,7 @@ export function computeStageOverlay({ task, demoFrameIndex, practiceFrameIndex }
   }
 
   return {
-    imageSrc: getTaskById('deliver-water')?.imageSrc || '/images/stage-water-desk.jpg',
+    imageSrc: getTaskById('deliver-water')?.imageSrc || './images/stage-water-desk.jpg',
     viewLabel,
     isWaterInteractive: isTeachStage || isPracticeStage,
     activeStepIndex,

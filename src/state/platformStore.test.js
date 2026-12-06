@@ -310,7 +310,7 @@ describe('SkillBox general chat platform guards', () => {
 
   it('selects real photographic stage assets per task and keeps pre-start step resting at -1', () => {
     const standby = computeStageOverlay({ task: null, demoFrameIndex: 0, practiceFrameIndex: 2 });
-    expect(standby.imageSrc).toBe('/images/stage-standby.jpg');
+    expect(standby.imageSrc).toBe('./images/stage-standby.jpg');
     expect(standby.activeStepIndex).toBe(-1);
 
     const wave = computeStageOverlay({
@@ -318,7 +318,7 @@ describe('SkillBox general chat platform guards', () => {
       demoFrameIndex: 0,
       practiceFrameIndex: 2
     });
-    expect(wave.imageSrc).toBe('/images/stage-wave-robot.jpg');
+    expect(wave.imageSrc).toBe('./images/stage-wave-robot.jpg');
     expect(wave.isWaterInteractive).toBe(false);
     expect(wave.activeStepIndex).toBe(-1);
 
@@ -328,7 +328,7 @@ describe('SkillBox general chat platform guards', () => {
       demoFrameIndex: 0,
       practiceFrameIndex: 2
     });
-    expect(nod.imageSrc).toBe('/images/stage-standby.jpg');
+    expect(nod.imageSrc).toBe('./images/stage-standby.jpg');
     expect(nod.imageSrc).not.toBe(wave.imageSrc);
 
     const waterReady = computeStageOverlay({
@@ -336,7 +336,7 @@ describe('SkillBox general chat platform guards', () => {
       demoFrameIndex: 1,
       practiceFrameIndex: 2
     });
-    expect(waterReady.imageSrc).toBe('/images/stage-water-desk.jpg');
+    expect(waterReady.imageSrc).toBe('./images/stage-water-desk.jpg');
     expect(waterReady.activeStepIndex).toBe(-1);
     expect(waterReady.bottleMarker).toBeNull();
 

@@ -116,8 +116,8 @@ export default function RightProjectPanel({
 
   const thumbnailSrc =
     !task || task.taskId === 'unsupported'
-      ? '/images/stage-standby.jpg'
-      : getTaskById(task.taskId)?.imageSrc || '/images/stage-standby.jpg';
+      ? './images/stage-standby.jpg'
+      : getTaskById(task.taskId)?.imageSrc || './images/stage-standby.jpg';
 
   const cardTitle = !task
     ? `${robot.name}待命中`
