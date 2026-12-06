@@ -1,208 +1,191 @@
 import { useState } from 'react';
-import { NAV_STEPS, ROBOTS } from '../data/demoData.js';
-import {
-  canAccessLearnStep,
-  hasPendingVerification,
-  isDeviceBusy,
-  isPracticeValidForSelection
-} from '../state/sessionStore.js';
+import { Bot, Cpu, Menu, Plus, X } from 'lucide-react';
+import { ROBOTS } from '../data/tasks.js';
+import { hasPendingVerification, isWorkspaceBusy } from '../state/platformStore.js';
+
+function SkillBoxLogo() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className="text-white shrink-0"
+    >
+      <rect x="2" y="2" width="8.5" height="8.5" rx="2" />
+      <rect x="13.5" y="2" width="8.5" height="8.5" rx="2" />
+      <rect x="2" y="13.5" width="8.5" height="8.5" rx="2" />
+      <rect x="13.5" y="13.5" width="8.5" height="8.5" rx="2" />
+    </svg>
+  );
+}
 
 export default function Navbar({
   activeRobot,
-  session,
-  onNavigate,
+  workspace,
+  allWorkspaces,
   onSelectRobot,
-  onOpenPocket
+  onNewConversation
 }) {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const busy = isDeviceBusy(session);
-
-  const canEnterStep = (stepId) => {
-    if (busy) return false;
-    if (stepId === 'home' || stepId === 'teach') return true;
-    if (stepId === 'learn') return canAccessLearnStep(session);
-    if (stepId === 'use') {
-      return isPracticeValidForSelection(session) || hasPendingVerification(session);
-    }
-    return false;
-  };
-
-  const activeNavId = session.step === 'verify' ? 'use' : session.step;
-  const learnedCount = session.verifiedSkills.length;
-
-  const handleNavClick = (stepId) => {
-    if (!canEnterStep(stepId)) return;
-    onNavigate(stepId);
-    setIsMobileMenuOpen(false);
-  };
+  const [menuOpen, setMenuOpen] = useState(false);
+  const busy = isWorkspaceBusy(workspace);
+  const pendingVerify = hasPendingVerification(workspace);
 
   return (
     <>
-      <header className="fixed top-0 inset-x-0 z-20 px-5 sm:px-8 py-4 sm:py-5 flex flex-row justify-between items-center bg-white/90 backdrop-blur-md border-b border-[#F1F3F1]">
-        {/* Left: Brand */}
+      <header className="relative z-[60] w-full rounded-2xl bg-[#12141C]/92 backdrop-blur-xl border border-white/[0.08] px-4 sm:px-5 py-2.5 flex items-center justify-between shadow-[0_12px_40px_-20px_rgba(0,0,0,0.85)]">
+        {/* Left: 4-square Brand Mark + SKILLBOX */}
         <button
           type="button"
-          onClick={() => handleNavClick('home')}
-          disabled={busy}
-          className="flex flex-row items-center gap-2.5 text-left group disabled:cursor-not-allowed"
-          aria-label="回到 SkillBox 首页"
+          disabled={busy || pendingVerify}
+          onClick={onNewConversation}
+          className="flex items-center gap-2.5 text-left disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+          aria-label="回到待命主舞台"
         >
-          <span className="text-[21px] sm:text-[26px] tracking-tight text-black font-medium select-none">
-            SkillBox&reg;
-          </span>
-          <span
-            aria-hidden="true"
-            className="text-[24px] sm:text-[29px] text-[#1C2E1E] select-none tracking-[-0.02em] font-medium leading-none mb-0.5 transition-transform duration-300 group-hover:rotate-45"
-          >
-            &#10033;
-          </span>
-          <span className="hidden lg:inline-block ml-2 pl-3 border-l border-[#EAECE9] text-sm text-[#738273] font-normal">
-            教机器人做事
+          <SkillBoxLogo />
+          <span className="text-[15px] font-medium tracking-[0.16em] uppercase text-white">
+            SKILLBOX
           </span>
         </button>
 
-        {/* Center: Desktop Step Navigation */}
-        <nav className="hidden md:flex flex-row items-center text-[17px] lg:text-[19px] text-black" aria-label="教学进度">
-          {NAV_STEPS.map((item, idx) => {
-            const isCurrent = activeNavId === item.id;
-            const enabled = canEnterStep(item.id);
+        {/* Center: Frosted Capsule Device Switcher (Desktop) */}
+        <nav
+          aria-label="切换眼前机器人"
+          className="hidden md:flex items-center gap-1 bg-white/[0.04] border border-white/[0.08] rounded-full p-1"
+        >
+          {ROBOTS.map((robot, idx) => {
+            const isSelected = robot.id === activeRobot.id;
+            const ws = allWorkspaces[robot.id];
+            const count = ws ? ws.verifiedSkills.length : 0;
+            const Icon = idx === 0 ? Cpu : Bot;
             return (
-              <span key={item.id} className="inline-flex items-center">
-                <button
-                  type="button"
-                  onClick={() => handleNavClick(item.id)}
-                  disabled={!enabled}
-                  className={`transition-opacity ${
-                    isCurrent
-                      ? 'text-[#1C2E1E] font-medium underline underline-offset-8 decoration-[#1C2E1E] decoration-2'
-                      : enabled
-                        ? 'text-black/70 hover:opacity-60 cursor-pointer'
-                        : 'text-[#738273]/40 cursor-not-allowed'
+              <button
+                key={robot.id}
+                type="button"
+                disabled={busy}
+                onClick={() => onSelectRobot(robot.id)}
+                className={`text-xs sm:text-[13px] font-medium px-4 py-1.5 rounded-full transition-all flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed ${
+                  isSelected
+                    ? 'bg-white text-gray-950 shadow-sm'
+                    : 'text-white/65 hover:text-white'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>
+                  {robot.name} · {robot.modelLabel}
+                </span>
+                <span
+                  className={`text-[11px] ${
+                    isSelected ? 'text-gray-500' : 'text-white/40'
                   }`}
                 >
-                  {item.label}
-                </button>
-                {idx < NAV_STEPS.length - 1 && (
-                  <span className="opacity-35 select-none">,&nbsp;&nbsp;</span>
-                )}
-              </span>
+                  {robot.sticker}
+                  {count > 0 ? ` · +${count}` : ''}
+                </span>
+              </button>
             );
           })}
         </nav>
 
-        {/* Right: Desktop Pocket Trigger */}
-        <div className="hidden md:flex items-center gap-5">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FAFBF9] border border-[#EAECE9] text-xs text-[#5A635A]">
-            <span className="w-2 h-2 rounded-full bg-[#4D6D47]" aria-hidden="true" />
-            {activeRobot.name} · {activeRobot.modelLabel}
-          </span>
+        {/* Right: Pure White New Task Button (Desktop) */}
+        <div className="hidden md:flex items-center gap-2.5">
           <button
             type="button"
-            onClick={onOpenPocket}
-            className="text-[17px] lg:text-[19px] text-black underline underline-offset-4 hover:opacity-60 transition-opacity cursor-pointer"
+            disabled={busy || pendingVerify || (workspace.messages.length === 0 && !workspace.activeTask)}
+            onClick={onNewConversation}
+            className="flex items-center gap-1.5 bg-white text-gray-950 text-xs sm:text-[13px] font-medium px-4 py-2 rounded-xl hover:bg-white/90 disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer"
           >
-            本领口袋{learnedCount > 0 ? ` (${learnedCount})` : ''}
+            <Plus className="w-3.5 h-3.5" />
+            <span>新建对话</span>
           </button>
         </div>
 
-        {/* Mobile Menu Button */}
-        <button
-          type="button"
-          onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-          className="md:hidden w-10 h-10 flex flex-col justify-center items-center gap-[5px]"
-          aria-label={isMobileMenuOpen ? '关闭菜单' : '打开菜单'}
-          aria-expanded={isMobileMenuOpen}
-        >
-          <span
-            className={`w-6 h-[2px] bg-black transition-all duration-300 ${
-              isMobileMenuOpen ? 'rotate-45 translate-y-[7px]' : ''
-            }`}
-          />
-          <span
-            className={`w-6 h-[2px] bg-black transition-all duration-300 ${
-              isMobileMenuOpen ? 'opacity-0' : ''
-            }`}
-          />
-          <span
-            className={`w-6 h-[2px] bg-black transition-all duration-300 ${
-              isMobileMenuOpen ? '-rotate-45 -translate-y-[7px]' : ''
-            }`}
-          />
-        </button>
+        {/* Mobile Controls */}
+        <div className="flex md:hidden items-center gap-2">
+          <span className="px-2.5 py-1 rounded-full bg-white/[0.07] border border-white/10 text-xs text-white/85">
+            {activeRobot.name} · {activeRobot.sticker}
+          </span>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="text-white p-2 relative w-9 h-9 flex items-center justify-center rounded-xl bg-white/[0.06] border border-white/10"
+            aria-label={menuOpen ? '关闭菜单' : '打开菜单'}
+            aria-expanded={menuOpen}
+          >
+            <span
+              className={`absolute transition-all duration-300 ${
+                menuOpen ? 'opacity-100 rotate-0' : 'opacity-0 rotate-90'
+              }`}
+            >
+              <X className="w-4 h-4" />
+            </span>
+            <span
+              className={`absolute transition-all duration-300 ${
+                menuOpen ? 'opacity-0 -rotate-90' : 'opacity-100 rotate-0'
+              }`}
+            >
+              <Menu className="w-4 h-4" />
+            </span>
+          </button>
+        </div>
       </header>
 
-      {/* Mobile Fullscreen Navigation Overlay */}
+      {/* Mobile Backdrop */}
       <div
-        className={`md:hidden fixed inset-0 z-[19] bg-white/95 backdrop-blur-sm pt-24 px-6 pb-10 flex flex-col justify-between transition-opacity duration-300 ${
-          isMobileMenuOpen
-            ? 'opacity-100 pointer-events-auto'
-            : 'opacity-0 pointer-events-none'
+        onClick={() => setMenuOpen(false)}
+        className={`fixed inset-0 z-[54] bg-black/65 backdrop-blur-sm md:hidden transition-opacity duration-300 ${
+          menuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
-        aria-hidden={!isMobileMenuOpen}
-      >
-        <div>
-          <p className="text-xs uppercase tracking-wider text-[#738273] mb-4">当前教学进度</p>
-          <div className="flex flex-col gap-4">
-            {NAV_STEPS.map((item) => {
-              const isCurrent = activeNavId === item.id;
-              const enabled = canEnterStep(item.id);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleNavClick(item.id)}
-                  disabled={!enabled}
-                  className={`text-left text-3xl tracking-tight py-1 ${
-                    isCurrent
-                      ? 'text-[#1C2E1E] font-medium'
-                      : enabled
-                        ? 'text-black/75'
-                        : 'text-[#738273]/40'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
+        aria-hidden={!menuOpen}
+      />
 
-          <div className="mt-10 pt-6 border-t border-[#F1F3F1]">
-            <p className="text-xs text-[#738273] mb-3">切换眼前设备</p>
-            <div className="flex flex-wrap gap-2">
-              {ROBOTS.map((robot) => {
-                const isSelected = robot.id === activeRobot.id;
-                return (
-                  <button
-                    key={robot.id}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      onSelectRobot(robot.id);
-                      setIsMobileMenuOpen(false);
-                    }}
-                    className={`px-4 py-2 rounded-full text-sm transition-colors ${
-                      isSelected
-                        ? 'bg-[#1C2E1E] text-white'
-                        : 'bg-white text-[#1C2E1E] border border-[#E5E9E5]'
-                    }`}
-                  >
-                    {robot.name} · {robot.modelLabel}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+      {/* Mobile Dropdown */}
+      <div
+        className={`fixed top-16 left-3 right-3 z-[55] rounded-2xl bg-[#12141C]/98 backdrop-blur-xl p-5 border border-white/10 flex flex-col gap-0 md:hidden transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] origin-top shadow-2xl ${
+          menuOpen
+            ? 'translate-y-0 opacity-100 scale-y-100'
+            : '-translate-y-3 opacity-0 scale-y-95 pointer-events-none'
+        }`}
+        aria-hidden={!menuOpen}
+      >
+        <p className="text-xs text-white/45 mb-2">切换眼前机器人（各机项目与对话独立）</p>
+        {ROBOTS.map((robot, i) => {
+          const isSelected = robot.id === activeRobot.id;
+          return (
+            <button
+              key={robot.id}
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                onSelectRobot(robot.id);
+                setMenuOpen(false);
+              }}
+              style={{ transitionDelay: menuOpen ? `${50 + i * 35}ms` : '0ms' }}
+              className={`py-3.5 border-b border-white/[0.06] text-left flex items-center justify-between transition-all duration-300 ${
+                isSelected ? 'text-white font-medium' : 'text-white/65'
+              }`}
+            >
+              <span className="text-sm">
+                {robot.name} · {robot.modelLabel}
+              </span>
+              <span className="text-xs text-white/50">
+                {robot.sticker} {isSelected ? '· 当前' : ''}
+              </span>
+            </button>
+          );
+        })}
 
         <button
           type="button"
+          disabled={busy || pendingVerify || (workspace.messages.length === 0 && !workspace.activeTask)}
           onClick={() => {
-            setIsMobileMenuOpen(false);
-            onOpenPocket();
+            setMenuOpen(false);
+            onNewConversation();
           }}
-          className="w-full py-3.5 rounded-full bg-[#FAFBF9] border border-[#EAECE9] text-[#1C2E1E] text-base font-medium"
+          className="mt-4 w-full py-2.5 rounded-xl bg-white text-gray-950 text-sm font-medium disabled:opacity-40"
         >
-          打开「{activeRobot.name}」的本领口袋（已学会 {learnedCount} 项）
+          新建对话
         </button>
       </div>
     </>
